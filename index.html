@@ -1,0 +1,3124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Vesper · 解压放松小游戏</title>
+<style>
+  :root{
+    --bg:#ffffff;
+    --fg:#0d0d0d;
+    --sub:#7d7d7d;
+    --line:#e8e8e8;
+    --fill:#f4f4f4;
+    --fill2:#f9f9f9;
+    --btn:#0d0d0d;
+    --btn-fg:#ffffff;
+    --ok:#10a37f;
+    --warn:#c9821f;
+    --sheet:#ffffff;
+    --mask:rgba(0,0,0,.35);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#212121;
+      --fg:#ececec;
+      --sub:#9b9b9b;
+      --line:#3a3a3a;
+      --fill:#303030;
+      --fill2:#2a2a2a;
+      --btn:#ffffff;
+      --btn-fg:#0d0d0d;
+      --ok:#19c37d;
+      --warn:#e0a33c;
+      --sheet:#2f2f2f;
+      --mask:rgba(0,0,0,.6);
+    }
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+
+  /* ===== 图标 ===== */
+  .ico{
+    width:20px;height:20px;flex:none;display:block;
+    stroke:currentColor;fill:none;
+    stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;
+  }
+  .ico.chev{width:15px;height:15px;stroke-width:2;opacity:.45;margin-left:2px;}
+  header .icon-btn .ico{width:22px;height:22px;}
+  #send .ico{width:18px;height:18px;stroke-width:2.1;}
+  .m-ico .ico,.s-ico .ico{width:19px;height:19px;}
+  .b-dot .ico{width:13px;height:13px;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+    display:flex;
+    flex-direction:column;
+    height:100dvh;
+    max-width:768px;
+    margin:0 auto;
+    font-size:15.5px;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ===== 主列 + 侧边栏（横屏 / 宽屏） ===== */
+  #main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;}
+  #side{display:none;}
+
+  @media (orientation: landscape) and (min-width: 560px),
+         (min-width: 900px){
+    body{flex-direction:row;max-width:1180px;}
+    #side{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+      width:238px;
+      flex:none;
+      padding:12px 8px 10px;
+      background:var(--fill2);
+      border-right:1px solid var(--line);
+      height:100dvh;
+      overflow-y:auto;
+    }
+    .side-brand{
+      display:flex;align-items:center;gap:8px;
+      padding:6px 10px 14px;
+      font-size:15px;font-weight:600;letter-spacing:-.01em;
+    }
+    #menuBtn{display:none;}
+    .side-brand .b-dot{
+      width:24px;height:24px;border-radius:50%;
+      background:var(--fg);color:var(--bg);
+      display:grid;place-items:center;font-size:12px;flex:none;
+    }
+    .side-brand small{display:block;font-size:11px;color:var(--sub);font-weight:400;margin-top:1px;}
+    .side-new{
+      display:flex;align-items:center;gap:9px;
+      width:100%;
+      padding:11px 12px;
+      margin-bottom:8px;
+      border:1px solid var(--line);
+      background:var(--bg);
+      color:var(--fg);
+      border-radius:12px;
+      font-size:14px;
+      font-family:inherit;
+      cursor:pointer;
+      text-align:left;
+    }
+    .side-new:active{background:var(--fill);}
+    .side-lab{font-size:11px;color:var(--sub);padding:8px 12px 4px;letter-spacing:.02em;}
+    .side-row{
+      display:flex;align-items:center;gap:9px;
+      width:100%;
+      padding:10px 12px;
+      border:none;background:transparent;
+      color:var(--fg);
+      border-radius:10px;
+      font-size:14px;
+      font-family:inherit;
+      cursor:pointer;
+      text-align:left;
+    }
+    .side-row:active{background:var(--fill);}
+    .side-row.active{background:var(--fill);}
+    .side-row{transition:background .15s ease;}
+    .side-row .s-ico{width:20px;display:grid;place-items:center;opacity:.8;flex:none;}
+    .side-row .s-tag{margin-left:auto;font-size:11px;color:var(--sub);}
+    .side-foot{
+      margin-top:auto;
+      padding:10px 12px 4px;
+      font-size:11px;
+      color:var(--sub);
+      line-height:1.6;
+      border-top:1px solid var(--line);
+    }
+    .side-foot .dot{display:inline-block;margin-right:5px;}
+  }
+
+  /* 横屏手机：高度很紧，压缩间距让「设置」也能看到 */
+  @media (orientation: landscape) and (max-height: 480px){
+    header{height:44px;}
+    .status{top:31px;font-size:10.5px;}
+    .side-brand{padding:0 10px 8px;font-size:14px;}
+    .side-brand .b-dot{width:20px;height:20px;font-size:11px;}
+    .side-new{padding:8px 11px;margin-bottom:4px;font-size:13.5px;}
+    .side-lab{padding:6px 12px 2px;}
+    .side-row{padding:7px 11px;font-size:13.5px;}
+    .side-foot{padding:8px 12px 2px;}
+    #chat{padding:2px 18px 6px;gap:12px;}
+    .msg.bot.hero{font-size:18px;}
+    #chips{padding-bottom:6px;}
+    footer{padding-top:4px;}
+    .hint{display:none;}
+  }
+
+  /* ===== 顶栏（ChatGPT 式：☰ + 居中标题 + ＋） ===== */
+  header{
+    height:56px;
+    padding:0 8px;
+    display:flex;
+    align-items:center;
+    gap:4px;
+    background:var(--bg);
+    position:sticky;
+    top:0;
+    z-index:6;
+  }
+  .avatar{display:none;}
+  .head-mid{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;}
+  .title{font-size:16.5px;font-weight:600;line-height:1.2;letter-spacing:-.01em;white-space:nowrap;}
+  .title{display:flex;align-items:center;}
+  .status{
+    position:absolute;left:0;right:0;top:40px;
+    font-size:11px;color:var(--sub);display:flex;align-items:center;justify-content:center;gap:5px;
+    pointer-events:none;opacity:.9;
+  }
+  .dot{width:5px;height:5px;border-radius:50%;background:var(--sub);flex:none;}
+  .dot.on{background:var(--ok);}
+  .dot.off{background:var(--warn);}
+  .spacer{flex:1;}
+
+  .icon-btn{
+    border:none;
+    background:transparent;
+    color:var(--fg);
+    font-size:13px;
+    padding:8px 10px;
+    border-radius:10px;
+    cursor:pointer;
+    font-family:inherit;
+    line-height:1.3;
+  }
+  .icon-btn{transition:background .15s ease,color .15s ease,transform .12s ease;}
+  .icon-btn:active{background:var(--fill);transform:scale(.96);}
+  @media (hover:hover){ .icon-btn:hover{background:var(--fill);} }
+  .icon-btn.active{color:var(--ok);}
+  header .icon-btn{font-size:19px;padding:8px 10px;min-width:40px;}
+  header .icon-btn.slim{font-size:14px;}
+
+  /* ===== 消息区 ===== */
+  #chat{
+    flex:0 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    padding:6px 18px 10px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    scroll-behavior:smooth;
+  }
+  .msg{
+    max-width:100%;
+    font-size:15.5px;
+    line-height:1.72;
+    white-space:pre-wrap;
+    word-break:break-word;
+    animation:in .2s ease-out;
+  }
+  @keyframes in{from{opacity:0;transform:translateY(3px);}to{opacity:1;transform:none;}}
+  body.chatting #chat{flex:1 1 auto;}
+  #grow{flex:1 1 auto;min-height:12px;}
+  body.chatting #grow{display:none;}
+
+  /* 空状态：开场问候像 ChatGPT 的大标题 */
+  .msg.bot.hero{font-size:21px;font-weight:600;line-height:1.5;letter-spacing:-.01em;}
+  .msg.bot.hero::before{display:none;}
+
+  /* 用户：右侧灰色气泡 */
+  .msg.user{
+    align-self:flex-end;
+    max-width:80%;
+    background:var(--fill);
+    color:var(--fg);
+    padding:10px 16px;
+    border-radius:20px;
+    border-bottom-right-radius:6px;
+  }
+  /* 助手：左侧无气泡，前面一个小头像 */
+  .msg.bot{
+    align-self:flex-start;
+    display:flex;
+    gap:10px;
+    padding:0;
+    background:transparent;
+  }
+  .msg.bot::before{
+    content:"";
+    flex:none;
+    width:26px;height:26px;
+    margin-top:1px;
+    border-radius:50%;
+    background-color:var(--fg);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' d='M12 3.2l1.95 6.05L20 11.2l-6.05 1.95L12 19.2l-1.95-6.05L4 11.2l6.05-1.95z'/%3E%3C/svg%3E");
+    background-size:14px;
+    background-position:center;
+    background-repeat:no-repeat;
+  }
+  @media (prefers-color-scheme: dark){
+    .msg.bot::before{
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%230d0d0d' d='M12 3.2l1.95 6.05L20 11.2l-6.05 1.95L12 19.2l-1.95-6.05L4 11.2l6.05-1.95z'/%3E%3C/svg%3E");
+    }
+  }
+  .msg.bot.hero::before{display:none;}
+
+  /* 用户：右侧灰色气泡 */
+  .msg.user{
+    align-self:flex-end;
+    max-width:80%;
+    background:var(--fill);
+    color:var(--fg);
+    padding:10px 16px;
+    border-radius:20px;
+    border-bottom-right-radius:6px;
+  }
+  /* 助手：左侧无气泡，前面一个小头像 */
+  .msg.bot{
+    align-self:flex-start;
+    display:flex;
+    gap:10px;
+    padding:0;
+    background:transparent;
+  }
+  .msg.sys{
+    align-self:center;
+    color:var(--sub);
+    font-size:12px;
+    padding:2px 10px;
+    max-width:92%;
+    text-align:center;
+    line-height:1.6;
+  }
+  .msg.typing{display:flex;gap:4px;align-items:center;padding-top:9px;}
+  .msg.typing::before{
+    content:"";flex:none;width:25px;height:25px;margin-right:10px;border-radius:50%;
+    background:var(--fg);opacity:.9;
+  }
+  .msg.typing .th{font-size:12.5px;color:var(--sub);margin-right:2px;}
+  .msg.typing i{width:6px;height:6px;border-radius:50%;background:var(--btn);animation:bounce 1s infinite;}
+  .msg.typing i:nth-child(2){animation-delay:.15s;}
+  .msg.typing i:nth-child(3){animation-delay:.3s;}
+  @keyframes bounce{0%,60%,100%{opacity:.3;transform:translateY(0);}30%{opacity:1;transform:translateY(-3px);}}
+
+  /* ===== 快捷问句（对话开始后自动收起） ===== */
+  #chips{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    padding:2px 18px 10px;
+    scrollbar-width:none;
+  }
+  #chips::-webkit-scrollbar{display:none;}
+  #chips button{
+    flex:none;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--fg);
+    border-radius:18px;
+    padding:8px 14px;
+    font-size:13.5px;
+    font-family:inherit;
+    cursor:pointer;
+  }
+  #chips button:active{background:var(--fill);}
+  body.chatting #chips{display:none;}
+
+  /* ===== 输入区 ===== */
+  footer{
+    background:var(--bg);
+    padding:6px 14px calc(8px + env(safe-area-inset-bottom));
+  }
+  .composer{
+    display:flex;
+    gap:8px;
+    align-items:flex-end;
+    background:var(--bg);
+    border:1px solid var(--line);
+    border-radius:26px;
+    padding:6px 6px 6px 18px;
+    box-shadow:0 2px 10px rgba(0,0,0,.045);
+  }
+  .composer{transition:border-color .18s ease,box-shadow .18s ease;}
+  .composer:focus-within{border-color:#c9c9c9;box-shadow:0 2px 14px rgba(0,0,0,.07);}
+  @media (prefers-color-scheme: dark){ .composer:focus-within{border-color:#4d4d4d;} }
+  #inp{
+    flex:1;
+    background:transparent;
+    border:none;
+    color:var(--fg);
+    border-radius:20px;
+    padding:9px 0;
+    font-size:16px;
+    font-family:inherit;
+    outline:none;
+    resize:none;
+    max-height:140px;
+    line-height:1.5;
+  }
+  #inp::placeholder{color:var(--sub);}
+  #send{
+    background:var(--btn);
+    border:none;
+    color:var(--btn-fg);
+    width:34px;height:34px;
+    border-radius:50%;
+    font-size:16px;
+    cursor:pointer;
+    flex:none;
+    display:grid;place-items:center;
+    transition:opacity .15s;
+  }
+  #send:disabled{opacity:.18;cursor:default;}
+  #send:not(:disabled):active{transform:scale(.92);}
+  #send{transition:opacity .15s,transform .12s;}
+  #usageText:not(:empty){margin-left:auto;}
+  #usageText:not(:empty)::before{content:"·";margin:0 5px;opacity:.5;}
+  @media (max-width:560px){
+    .model-chip{max-width:52vw;font-size:11.5px;padding:4px 8px;}
+    .composer-meta{padding:0 2px 5px;}
+    #usageText{font-size:11px;}
+  }
+  #usageText.warn{color:var(--warn);}
+  #usageText.full{color:#e05555;}
+  #sideUsage{margin-top:4px;font-size:10.5px;color:var(--sub);}
+  #sideUsage.warn{color:var(--warn);}
+  #sideUsage.full{color:#e05555;}
+
+  .hint{font-size:11px;color:var(--sub);margin-top:9px;text-align:center;line-height:1.5;}
+  .hint b{color:var(--fg);font-weight:500;text-decoration:underline;text-underline-offset:2px;}
+
+  /* ===== 教学模式条 ===== */
+  #teachBar{
+    display:none;
+    padding:9px 18px;
+    background:rgba(201,130,31,.1);
+    color:var(--warn);
+    font-size:12.5px;
+    line-height:1.5;
+  }
+  #teachBar.show{display:block;}
+  #teachBar span{color:var(--fg);}
+
+  /* ===== 输入框上方的元信息行：左模型、右额度 ===== */
+  .composer-meta{
+    display:flex;align-items:center;gap:8px;
+    padding:0 4px 6px;min-height:22px;
+  }
+  #usageText{
+    margin-left:auto;font-size:11.5px;color:var(--sub);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  #usageText:not(:empty)::before{content:"";margin:0;}
+  #usageText.warn{color:var(--warn);}
+  #usageText.full{color:#e05555;}
+
+  /* ===== 输入框上方的模型快捷按钮 + 选模型面板 ===== */
+  .model-chip{
+    display:inline-flex;align-items:center;gap:4px;
+    font:inherit;font-size:12px;line-height:1;
+    color:var(--fg);background:var(--fill2);
+    border:1px solid var(--line);border-radius:999px;
+    padding:5px 9px;min-height:26px;cursor:pointer;
+    max-width:44vw;white-space:nowrap;overflow:hidden;
+    pointer-events:auto;   /* 状态行整体是 pointer-events:none，这里单独放开，否则点不动 */
+  }
+  .model-chip .ico{width:11px;height:11px;opacity:.6;flex:0 0 auto;}
+  .model-chip span{overflow:hidden;text-overflow:ellipsis;}
+  .model-chip:hover{background:var(--fill);}
+  .msg.streaming::after{content:"▍";margin-left:1px;color:var(--sub);animation:blink 1s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  #modelBox .sheet{max-height:88vh;overflow:auto;}
+  .model-sec{font-size:11.5px;letter-spacing:.05em;color:var(--sub);margin:14px 2px 6px;font-weight:600;}
+  .model-item{
+    display:flex;align-items:center;gap:8px;width:100%;
+    font:inherit;text-align:left;font-size:14px;color:var(--fg);
+    background:transparent;border:0;border-radius:12px;
+    padding:11px 10px;cursor:pointer;
+  }
+  .model-item:hover{background:var(--fill);}
+  .model-item .mi-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .model-item .mi-tag{font-size:11px;color:var(--sub);flex:0 0 auto;}
+  .model-item .mi-ok{width:14px;height:14px;flex:0 0 auto;opacity:0;}
+  .model-item.on .mi-ok{opacity:1;}
+  .model-item.on{background:var(--fill);}
+  .model-item.on .mi-name{font-weight:600;}
+  #modelNote{font-size:12.5px;color:var(--sub);line-height:1.6;margin-top:8px;}
+
+  /* ===== 弹层通用（底部抽屉 + 居中卡片） ===== */
+  #overlay,#pickBox,#cfgBox,#helpBox,#resetBox,#menuBox,#modelBox{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:var(--mask);
+    z-index:20;
+    align-items:center;
+    justify-content:center;
+    padding:18px;
+    backdrop-filter:blur(2px);
+  }
+  #overlay.show,#pickBox.show,#cfgBox.show,#helpBox.show,#resetBox.show,#menuBox.show,#modelBox.show{display:flex;}
+  .sheet{
+    animation:sheetIn .2s cubic-bezier(.2,.8,.2,1);
+    max-height:min(92dvh,760px);
+    overflow:auto;
+    -webkit-overflow-scrolling:touch;
+    background:var(--sheet);
+    border-radius:20px;
+    padding:18px;
+    width:100%;
+    max-width:520px;
+    box-shadow:0 12px 40px rgba(0,0,0,.18);
+  }
+  @keyframes sheetIn{from{opacity:0;transform:translateY(10px) scale(.985);}to{opacity:1;transform:none;}}
+  .sheet-title{font-size:16px;font-weight:600;margin-bottom:6px;letter-spacing:-.01em;}
+  .sheet-tip{font-size:12px;color:var(--sub);margin-top:10px;line-height:1.65;}
+  .sheet-tip b{color:var(--fg);}
+  #exportBox{
+    width:100%;
+    height:180px;
+    margin-top:10px;
+    background:var(--fill2);
+    border:1px solid var(--line);
+    color:var(--fg);
+    border-radius:14px;
+    padding:12px;
+    font-size:12px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;
+    resize:vertical;
+    outline:none;
+  }
+  .sheet-actions{display:flex;gap:8px;margin-top:12px;}
+  .sheet-actions .icon-btn{flex:1;padding:11px;border:1px solid var(--line);border-radius:12px;text-align:center;font-size:14px;}
+
+  /* ===== 菜单（☰） ===== */
+  #menuBox .sheet{max-width:420px;}
+  .menu-row{
+    display:flex;align-items:center;gap:12px;
+    width:100%;
+    padding:13px 10px;
+    border:none;
+    background:transparent;
+    color:var(--fg);
+    font-size:15px;
+    font-family:inherit;
+    text-align:left;
+    border-radius:12px;
+    cursor:pointer;
+  }
+  .menu-row:active{background:var(--fill);}
+  .menu-row{transition:background .15s ease;}
+  .menu-row .m-ico{width:22px;display:grid;place-items:center;opacity:.8;}
+  .menu-row .m-tag{margin-left:auto;font-size:11.5px;color:var(--sub);}
+  .menu-row.active .m-ico{opacity:1;}
+  .menu-sep{height:1px;background:var(--line);margin:6px 4px;}
+
+  /* ===== 会话列表 ===== */
+  .sess-list{display:flex;flex-direction:column;gap:2px;padding:0 6px;
+    max-height:min(34vh,260px);overflow-y:auto;overscroll-behavior:contain;}
+  .sess-list::-webkit-scrollbar{width:6px;}
+  .sess-list::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px;}
+  .sess-item{
+    display:flex;align-items:center;gap:6px;
+    width:100%;border:none;background:transparent;color:var(--fg);
+    font:inherit;font-size:13.5px;text-align:left;
+    padding:8px 8px;border-radius:10px;cursor:pointer;
+  }
+  .sess-item:hover{background:var(--fill);}
+  .sess-item.on{background:var(--fill);font-weight:600;}
+  .sess-item .sess-t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .sess-item .sess-x{
+    flex:0 0 auto;width:20px;height:20px;border-radius:6px;border:none;background:transparent;
+    color:var(--sub);font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+  .sess-item .sess-x:hover{background:var(--line);color:var(--fg);}
+  .sess-empty{font-size:12px;color:var(--sub);padding:6px 10px;}
+  #toast{
+    position:fixed; left:50%; bottom:96px; transform:translate(-50%,12px);
+    max-width:86vw; padding:9px 16px; border-radius:12px;
+    background:#1b1b1f; color:#fff; font-size:13px; line-height:1.5;
+    box-shadow:0 8px 26px rgba(0,0,0,.22); opacity:0; pointer-events:none;
+    transition:opacity .22s, transform .22s; z-index:120; text-align:center;
+  }
+  #toast.show{ opacity:1; transform:translate(-50%,0); }
+  .menu-lab{font-size:11px;color:var(--sub);padding:4px 10px 2px;}
+
+  /* ===== 选库面板 ===== */
+  .pick-sum{
+    font-size:12px;
+    color:var(--sub);
+    background:var(--fill2);
+    border-radius:12px;
+    padding:10px 12px;
+    margin-top:10px;
+    line-height:1.6;
+    max-height:78px;
+    overflow:auto;
+  }
+  .chips-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;max-height:44vh;overflow:auto;}
+  .chip{
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--fg);
+    font-size:13.5px;
+    padding:9px 14px;
+    border-radius:14px;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .chip:active{background:var(--fill);}
+  .chip.new{border-style:dashed;color:var(--sub);}
+
+  /* ===== 设置面板 ===== */
+  #cfgBox .sheet{max-height:88vh;overflow:auto;}
+  .cfg-row{margin-top:14px;}
+  .cfg-lab{font-size:12px;color:var(--sub);margin-bottom:7px;line-height:1.5;}
+  .cfg-in,.cfg-sel{
+    width:100%;
+    box-sizing:border-box;
+    background:var(--fill2);
+    border:1px solid var(--line);
+    color:var(--fg);
+    border-radius:12px;
+    padding:11px 12px;
+    font-size:14px;
+    font-family:inherit;
+    -webkit-appearance:none;
+    appearance:none;
+    outline:none;
+  }
+  .cfg-msg{font-size:12px;color:var(--sub);margin-top:12px;line-height:1.6;min-height:16px;word-break:break-all;white-space:pre-line;}
+  .cfg-msg.ok{color:var(--ok);}
+  .cfg-msg.err{color:#e05555;}
+
+  /* ===== 快捷键表 ===== */
+  #helpBox .sheet,#resetBox .sheet{max-height:88vh;overflow:auto;}
+  .kb{display:flex;justify-content:space-between;gap:14px;font-size:13.5px;padding:10px 0;border-bottom:1px solid var(--line);line-height:1.5;}
+  .kb:last-of-type{border-bottom:none;}
+  .kb b{color:var(--sub);white-space:nowrap;font-weight:500;}
+
+  @media (max-height:380px){
+    .menu-row{padding:9px 10px;font-size:14px;gap:10px;}
+    .menu-sep{margin:4px;}
+    .sheet{padding:14px 16px;border-radius:20px 20px 0 0;}
+  }
+
+  /* 手机或矮屏：弹层贴底，像 App 抽屉 */
+  @media (max-width:560px), (max-height:520px){
+    #menuBox,#pickBox,#cfgBox,#helpBox,#resetBox,#overlay,#modelBox{align-items:flex-end;padding:0;}
+    #menuBox .sheet::before,#pickBox .sheet::before,#cfgBox .sheet::before,
+    #helpBox .sheet::before,#resetBox .sheet::before,#overlay .sheet::before,#modelBox .sheet::before{
+      content:"";display:block;width:38px;height:4px;border-radius:99px;
+      background:var(--line);margin:-4px auto 14px;
+    }
+    #menuBox .sheet,#pickBox .sheet,#cfgBox .sheet,#helpBox .sheet,#resetBox .sheet,#overlay .sheet,#modelBox .sheet{
+      border-radius:22px 22px 0 0;
+      max-width:none;
+      padding-bottom:calc(18px + env(safe-area-inset-bottom));
+      max-height:92dvh;
+      overflow:auto;
+    }
+  }
+</style>
+</head>
+<body>
+<svg id="icons" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6.5 10.5L12 5l5.5 5.5"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-robot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="4"/><path d="M12 8V4.5"/><circle cx="9" cy="14" r="1.1" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.1" fill="currentColor" stroke="none"/><path d="M2 13v3M22 13v3"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5A2.5 2.5 0 0 1 4 20.5z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2M12 18.5v2M4.9 7.8l1.6 1M17.5 15.2l1.6 1M4.9 16.2l1.6-1M17.5 8.8l1.6-1"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="2.5"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14.5h8"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l.8 12.2A1.8 1.8 0 0 0 9.1 21h5.8a1.8 1.8 0 0 0 1.8-1.8L17.5 7"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="6" y="4.5" width="12" height="16" rx="3"/><path d="M9.5 4.5a2.5 2.5 0 0 1 5 0"/><path d="M9.5 11h5M9.5 15h3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.3A9.6 9.6 0 0 1 12 6.2c4.3 0 7.7 3 9 5.8-.5 1-1.4 2.2-2.5 3.2"/><path d="M6.2 8.1C4.7 9.3 3.6 10.7 3 12c1.3 2.8 4.7 5.8 9 5.8 1.2 0 2.3-.2 3.3-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M3 12c1.3-2.8 4.7-5.8 9-5.8S19.7 9.2 21 12c-1.3 2.8-4.7 5.8-9 5.8S4.3 14.8 3 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c3.2 3.4 5.5 6.2 5.5 9.3A5.5 5.5 0 0 1 12 18a5.5 5.5 0 0 1-5.5-5.7C6.5 9.2 8.8 6.4 12 3z"/><path d="M12 18c-1.6 0-2.6-1.1-2.6-2.5 0-1.2.9-2.2 2.6-3.9 1.7 1.7 2.6 2.7 2.6 3.9 0 1.4-1 2.5-2.6 2.5z"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 6.1L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-1.9z" fill="currentColor" stroke="none"/></symbol>
+</svg>
+<aside id="side">
+  <div class="side-brand"><span class="b-dot"><svg class="ico"><use href="#i-spark"/></svg></span><span>Vesper<small>解压放松小游戏</small></span></div>
+  <button class="side-new" data-act="new"><span class="s-ico"><svg class="ico"><use href="#i-plus"/></svg></span>新对话</button>
+  <div class="side-lab">对话</div>
+  <div class="sess-list" id="sessList"></div>
+  <div class="side-lab">功能</div>
+  <button class="side-row" data-act="ai"><span class="s-ico"><svg class="ico"><use href="#i-robot"/></svg></span>AI 模式<span class="s-tag" id="sideAiTag">未开启</span></button>
+  <button class="side-row" data-act="teach"><span class="s-ico"><svg class="ico"><use href="#i-book"/></svg></span>教学模式</button>
+  <button class="side-row" data-act="export"><span class="s-ico"><svg class="ico"><use href="#i-upload"/></svg></span>导出教学<span class="s-tag" id="sideExportNum">0</span></button>
+  <div class="side-lab">设置</div>
+  <button class="side-row" data-act="cfg"><span class="s-ico"><svg class="ico"><use href="#i-settings"/></svg></span>接口设置</button>
+  <button class="side-row" data-act="help"><span class="s-ico"><svg class="ico"><use href="#i-keyboard"/></svg></span>快捷键</button>
+  <div class="side-foot"><span class="dot" id="sideDot"></span><span id="sideStatus">正在载入知识库…</span><div id="sideUsage"></div></div>
+</aside>
+
+<div id="main">
+
+<header>
+  <button class="icon-btn" id="menuBtn" aria-label="菜单"><svg class="ico"><use href="#i-menu"/></svg></button>
+  <div class="head-mid">
+    <div class="title">Vesper</div>
+    <svg class="ico chev"><use href="#i-chev"/></svg>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">正在载入知识库…</span></div>
+  </div>
+  <button class="icon-btn" id="resetBtn" title="新对话"><svg class="ico"><use href="#i-plus"/></svg></button>
+</header>
+
+<!-- ☰ 抽屉菜单：原来的四个按钮搬进来，id 不变 -->
+<div id="menuBox">
+  <div class="sheet">
+    <button class="menu-row" id="resetBtn2"><span class="m-ico"><svg class="ico"><use href="#i-plus"/></svg></span>新对话</button>
+    <div class="menu-sep"></div>
+    <div class="menu-lab">最近的对话</div>
+    <div class="sess-list" id="sessList2"></div>
+    <div class="menu-sep"></div>
+    <button class="menu-row" id="aiBtn"><span class="m-ico"><svg class="ico"><use href="#i-robot"/></svg></span>AI 模式<span class="m-tag" id="aiTag">未开启</span></button>
+    <button class="menu-row" id="teachBtn"><span class="m-ico"><svg class="ico"><use href="#i-book"/></svg></span>教学模式<span class="m-tag">教我新回答</span></button>
+    <button class="menu-row" id="exportBtn"><span class="m-ico"><svg class="ico"><use href="#i-upload"/></svg></span>导出教学记录<span class="m-tag"><span id="exportNum">0</span> 条</span></button>
+    <div class="menu-sep"></div>
+    <button class="menu-row" id="cfgBtn"><span class="m-ico"><svg class="ico"><use href="#i-settings"/></svg></span>接口设置<span class="m-tag">中转已配好</span></button>
+    <button class="menu-row" id="helpLink2"><span class="m-ico"><svg class="ico"><use href="#i-keyboard"/></svg></span>快捷键</button>
+    <button class="menu-row" id="menuClose"><span class="m-ico"><svg class="ico"><use href="#i-close"/></svg></span>关闭</button>
+  </div>
+</div>
+
+<div id="pickBox">
+  <div class="sheet">
+    <div class="sheet-title">这条要放进哪个库？</div>
+    <div class="pick-sum" id="pickSummary"></div>
+    <div class="chips-wrap" id="pickList"></div>
+    <div class="sheet-actions">
+      <button class="icon-btn" id="pickCancel">取消，不保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="modelBox">
+  <div class="sheet">
+    <div class="sheet-title">选模型</div>
+    <div class="sheet-tip">点一个就当主模型，排队里其它模型继续当后备（最多 4 个）</div>
+    <div id="modelList"></div>
+    <div id="modelNote"></div>
+    <div class="sheet-actions">
+      <button class="icon-btn" id="modelReload"><svg class="ico"><use href="#i-spark"/></svg>重新拉取</button>
+      <button class="icon-btn" id="modelAdv"><svg class="ico"><use href="#i-settings"/></svg>完整队列</button>
+      <button class="icon-btn" id="modelClose"><svg class="ico"><use href="#i-close"/></svg>关闭</button>
+    </div>
+  </div>
+</div>
+<div id="overlay">
+  <div class="sheet">
+    <div class="sheet-title">教学记录</div>
+    <textarea id="exportBox" readonly></textarea>
+    <div class="sheet-actions">
+      <button class="icon-btn" id="copyBtn">复制</button>
+      <button class="icon-btn" id="closeBtn">关闭</button>
+    </div>
+    <div class="sheet-tip">共 <b id="exportCount">0</b> 条 · 复制后发给我，我推上 MantleDB，所有人就能共享；推完你可以点【清空教学】</div>
+  </div>
+</div>
+
+<div id="cfgBox">
+  <div class="sheet">
+    <div class="sheet-title">接口设置</div>
+    <div class="sheet-tip">密钥只存在你自己这台手机/电脑的浏览器里，不上传、不进源码。换设备要重新填一次。</div>
+
+    <div class="cfg-row">
+      <div class="cfg-lab">平台</div>
+      <select class="cfg-sel" id="cfgProvider">
+        <option value="proxy">Supabase 中转（推荐：国内可通，密钥在服务端，不用填）</option>
+        <option value="siliconflow">硅基流动（国内直连，注册送额度）</option>
+        <option value="modelscope">魔搭 ModelScope（国内直连，每天免费额度）</option>
+        <option value="qianfan">百度千帆（国内直连，有免费模型）</option>
+        <option value="dashscope">阿里百炼（国内直连，新用户免费额度）</option>
+        <option value="ark">火山方舟（国内直连，豆包同源）</option>
+        <option value="openrouter">OpenRouter（免实名，但部分网络被拦）</option>
+        <option value="local">电脑上的本机中转（cf-proxy.js）</option>
+        <option value="custom">自定义（任何 OpenAI 兼容接口）</option>
+      </select>
+    </div>
+
+    <div class="cfg-row" id="cfgBaseRow">
+      <div class="cfg-lab">接口地址</div>
+      <input class="cfg-in" id="cfgBase" placeholder="https://..." autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+
+    <div class="cfg-row" id="cfgKeyRow">
+      <div class="cfg-lab">API 密钥</div>
+      <input class="cfg-in" id="cfgKey" type="text" placeholder="粘贴 key，形如 sk-or-v1-..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="sheet-actions">
+        <button class="icon-btn" id="cfgPaste"><svg class="ico"><use href="#i-clipboard"/></svg>粘贴</button>
+        <button class="icon-btn" id="cfgEye"><svg class="ico"><use href="#i-eye-off"/></svg>隐藏</button>
+      </div>
+    </div>
+
+    <div class="cfg-row">
+      <div class="cfg-lab">模型（可填多个，用逗号隔开，前一个失败自动换下一个）</div>
+      <input class="cfg-in" id="cfgModel" placeholder="例如 deepseek/deepseek-chat-v3.1:free" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="sheet-actions">
+        <button class="icon-btn" id="cfgFetchModels">拉取可用模型</button>
+      </div>
+      <select class="cfg-sel" id="cfgModelList" style="display:none;margin-top:8px;"></select>
+    </div>
+
+    <div class="cfg-msg" id="cfgMsg"></div>
+
+    <div class="cfg-row">
+      <div class="cfg-lab">知识库写入密钥（可选；填了才能把 AI 回答推到云端，所有人共享）</div>
+      <input class="cfg-in" id="cfgKBKey" type="text" placeholder="64 位密钥，不填就只在本机收录" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+
+    <div class="cfg-row">
+      <label class="cfg-lab" style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:0;">
+        <input type="checkbox" id="cfgAutoLearn" checked style="width:16px;height:16px;margin:0;">
+        <span>AI 的回答自动收录进知识库</span>
+      </label>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="icon-btn" id="cfgWarm"><svg class="ico"><use href="#i-flame"/></svg>预热中转</button>
+      <button class="icon-btn" id="cfgDiag">网络自检</button>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="icon-btn" id="cfgTest">测试连接</button>
+      <button class="icon-btn" id="cfgSave">保存</button>
+      <button class="icon-btn" id="cfgClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="resetBox">
+  <div class="sheet">
+    <div class="sheet-title" id="resetTitle">清空这段对话？</div>
+    <div class="sheet-tip" id="resetTip">只清聊天记录；教过的内容、知识库、积分都不动。</div>
+    <div class="sheet-actions">
+      <button class="icon-btn" id="resetOk">确定</button>
+      <button class="icon-btn" id="resetCancel">取消</button>
+    </div>
+  </div>
+</div>
+
+<div id="helpBox">
+  <div class="sheet">
+    <div class="sheet-title">快捷键</div>
+    <div class="kb"><span>发送消息</span><b>Enter</b></div>
+    <div class="kb"><span>换行</span><b>Shift + Enter</b></div>
+    <div class="kb"><span>翻出上一条 / 下一条说过的话</span><b>↑ / ↓</b></div>
+    <div class="kb"><span>打开接口设置</span><b>Alt + S（或 Ctrl/⌘ + K）</b></div>
+    <div class="kb"><span>切换 AI 模式</span><b>Alt + A</b></div>
+    <div class="kb"><span>开关教学模式</span><b>Alt + T</b></div>
+    <div class="kb"><span>导出教学记录</span><b>Alt + E</b></div>
+    <div class="kb"><span>这条帮助</span><b>Alt + H</b></div>
+    <div class="kb"><span>关闭任何弹层</span><b>Esc</b></div>
+    <div class="sheet-tip">手机上接外接键盘才有用；手指操作时用左上角 ☰ 里的按钮也一样。</div>
+    <div class="sheet-actions">
+      <button class="icon-btn" id="helpClose">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="teachBar">教学模式：先发<span>「问句」</span>，再发<span>「回答」</span>，我记住后自动退出。<span id="teachStep"></span></div>
+
+<div id="chat"></div>
+
+<div id="chips">
+  <button data-q="今天有点烦">今天有点烦</button>
+  <button data-q="陪我聊会儿">陪我聊会儿</button>
+  <button data-q="讲个冷笑话">讲个冷笑话</button>
+  <button data-q="你是谁">你是谁</button>
+</div>
+
+<div id="grow"></div>
+
+<footer>
+  <div class="composer-meta">
+    <button class="model-chip" id="modelChip" title="点这里换模型"><span id="modelChipName">模型</span><svg class="ico"><use href="#i-chev"/></svg></button>
+    <span id="usageText"></span>
+  </div>
+  <div class="composer">
+    <textarea id="inp" rows="1" placeholder="问点什么…"></textarea>
+    <button id="send" aria-label="发送"><svg class="ico"><use href="#i-send"/></svg></button>
+  </div>
+  <div class="hint">输入 <b>教学</b> 教我新回答 · <b id="helpLink">快捷键</b> · AI 也会说错，重要的事自己核对</div>
+</footer>
+</div><!-- /#main -->
+
+<script>
+/* =========================================================
+   1. 内置知识库（离线可用，20 组意图 / 84 个关键词）
+   ========================================================= */
+const DEFAULT_KB = {
+  "version": 2,
+  "updated": "2026-12-27",
+  "rule": {
+    "weight": {
+      "emotion": 3,
+      "topic": 2,
+      "social": 1
+    },
+    "priority": [
+      "emotion",
+      "topic",
+      "social"
+    ],
+    "note": "分数相同才按 priority 顺序；全 0 走 fallback"
+  },
+  "libraries": [
+    {
+      "id": "sad",
+      "name": "伤心库",
+      "kind": "emotion",
+      "prio": 1,
+      "words": [
+        "难过",
+        "伤心",
+        "难受",
+        "委屈",
+        "想哭",
+        "郁闷",
+        "心情不好",
+        "失落",
+        "emo",
+        "崩溃"
+      ],
+      "replies": [
+        "抱抱，慢慢说，我在这儿",
+        "难受的时候不用硬撑，说出来会轻一点",
+        "先别急着好起来，允许自己难过一会儿",
+        "要不要点几下解压点击器，先从情绪里出来一下"
+      ]
+    },
+    {
+      "id": "anxious",
+      "name": "焦虑库",
+      "kind": "emotion",
+      "prio": 1,
+      "words": [
+        "烦",
+        "烦死",
+        "压力",
+        "紧张",
+        "害怕",
+        "慌",
+        "累",
+        "撑不住",
+        "焦虑",
+        "睡不着"
+      ],
+      "replies": [
+        "先深呼吸三次，别一次想完所有事",
+        "把要做的事写下来，只挑现在能做的这一件",
+        "累就歇一会儿，这一会儿不会耽误什么"
+      ]
+    },
+    {
+      "id": "happy",
+      "name": "开心库",
+      "kind": "emotion",
+      "prio": 1,
+      "words": [
+        "开心",
+        "高兴",
+        "快乐",
+        "爽",
+        "舒服",
+        "太棒",
+        "激动",
+        "哈哈",
+        "赢了",
+        "第一名"
+      ],
+      "replies": [
+        "太好了，这个心情值得记一下",
+        "厉害！继续保持",
+        "看你开心我也挺开心"
+      ]
+    },
+    {
+      "id": "angry",
+      "name": "生气库",
+      "kind": "emotion",
+      "prio": 1,
+      "words": [
+        "生气",
+        "气死",
+        "讨厌",
+        "火大",
+        "想骂",
+        "烦人",
+        "无语",
+        "不公平"
+      ],
+      "replies": [
+        "谁惹你了？说来听听",
+        "先点几下去去火，再决定要不要计较",
+        "气一会儿没关系，别气太久伤自己"
+      ]
+    },
+    {
+      "id": "bored",
+      "name": "无聊库",
+      "kind": "emotion",
+      "prio": 1,
+      "words": [
+        "无聊",
+        "没意思",
+        "没事干",
+        "发呆",
+        "闲着"
+      ],
+      "replies": [
+        "无聊就来贪吃蛇冲个高分",
+        "试试 2048，很容易上瘾",
+        "要不随便点几十下，解压点击器就是干这个的"
+      ]
+    },
+    {
+      "id": "game",
+      "name": "游戏库",
+      "kind": "topic",
+      "prio": 2,
+      "words": [
+        "游戏",
+        "小游戏",
+        "2048",
+        "贪吃蛇",
+        "点击器",
+        "解压点击",
+        "积分",
+        "排行榜",
+        "榜单",
+        "商店",
+        "减速",
+        "摇杆",
+        "玩法",
+        "怎么玩",
+        "通关",
+        "上瘾",
+        "好玩"
+      ],
+      "replies": [
+        "解压点击器一直点就行，点击次数和积分都会涨",
+        "贪吃蛇手机上是左下角摇杆，每局吃到 5 个果子加 1 积分",
+        "2048 别乱滑，把大数字固定在一个角落更容易合上去",
+        "积分商店里减速 3 积分一级，最高 3 级"
+      ]
+    },
+    {
+      "id": "turtle",
+      "name": "养龟库",
+      "kind": "topic",
+      "prio": 2,
+      "words": [
+        "龟",
+        "乌龟",
+        "养龟",
+        "龟缸",
+        "晒背",
+        "冬眠",
+        "换水",
+        "喂食",
+        "水龟",
+        "陆龟",
+        "龟粮",
+        "爬宠"
+      ],
+      "replies": [
+        "养龟是长线的事，先确认家里能长期放个缸，水龟还要晒背灯和过滤",
+        "别只看可爱，龟能陪你十几年，先想清楚你不在家的时候谁喂它",
+        "想养就说，品种、开销、设备我可以陪你一起算清楚再决定"
+      ]
+    },
+    {
+      "id": "danhuang",
+      "name": "蛋黄库",
+      "kind": "topic",
+      "prio": 0,
+      "words": [
+        {
+          "w": "蛋黄",
+          "kind": "topic",
+          "wt": 5
+        },
+        {
+          "w": "小蛋黄",
+          "kind": "topic",
+          "wt": 5
+        }
+      ],
+      "replies": [
+        "蛋黄不在了，但你还记得它，它就还在。想它的时候跟我说说",
+        "园博园北海园那棵小树旁，有它的碑和那颗千纸鹤糖，那地方挺安静",
+        "难过就难过一会儿，不用急着把它放下",
+        "它陪过你一段，这一段不会因为结束了就不算数"
+      ]
+    },
+    {
+      "id": "study",
+      "name": "学习库",
+      "kind": "topic",
+      "prio": 2,
+      "words": [
+        "作业",
+        "上学",
+        "考试",
+        "学习",
+        "上课",
+        "复习",
+        "老师",
+        "成绩",
+        "做题"
+      ],
+      "replies": [
+        "学习累了就玩三分钟再回去，比硬撑有效",
+        "作业写完再来玩，玩起来也更安心",
+        "考试前别熬太晚，脑子清醒比多背一小时有用"
+      ]
+    },
+    {
+      "id": "help",
+      "name": "求助库",
+      "kind": "topic",
+      "prio": 2,
+      "words": [
+        "打不开",
+        "报错",
+        "bug",
+        "不会",
+        "卡住",
+        "没反应",
+        "刷新",
+        "加载",
+        "闪退",
+        "怎么弄"
+      ],
+      "replies": [
+        "先刷新一下页面，不行就清个缓存",
+        "把报错的样子说给我，我记下来",
+        "点顶部模式卡片就能进游戏，积分在右上角"
+      ]
+    },
+    {
+      "id": "about",
+      "name": "身份库",
+      "kind": "topic",
+      "prio": 2,
+      "words": [
+        "你是谁",
+        "你叫什么",
+        "机器人",
+        "你是ai",
+        "你是人吗",
+        "介绍一下你",
+        "你叫啥",
+        "你的名字",
+        "自我介绍",
+        "介绍一下你自己",
+        "你是什么",
+        "你是机器人吗",
+        "vesper",
+        "晚星",
+        "你是vesper吗",
+        "晚星在吗"
+      ],
+      "replies": [
+        "我叫 Vesper ✨ 名字是“黄昏星/晚星”的意思，这里是陪你聊天的伙伴",
+        "Vesper ～ 也可以叫我晚星，陪你聊聊天，也能带你去玩解压点击器",
+        "我是 Vesper：先翻自己的小词库，没兜住才去问模型",
+        "Vesper，晚祷时分还亮着的那颗星，闹心的时候可以来找我"
+      ]
+    },
+    {
+      "id": "greet",
+      "name": "问候库",
+      "kind": "social",
+      "prio": 3,
+      "words": [
+        "你好",
+        "您好",
+        "hi",
+        "hello",
+        "哈喽",
+        "嗨",
+        "在吗",
+        "早上好"
+      ],
+      "replies": [
+        "你好呀😊 今天想聊点什么？",
+        "嗨，我在",
+        "哈喽～有什么想玩的吗"
+      ]
+    },
+    {
+      "id": "thanks",
+      "name": "感谢库",
+      "kind": "social",
+      "prio": 3,
+      "words": [
+        "谢谢",
+        "感谢",
+        "谢了",
+        "多谢",
+        "3q"
+      ],
+      "replies": [
+        "不客气～",
+        "应该的",
+        "嘿嘿，能帮上就好"
+      ]
+    },
+    {
+      "id": "bye",
+      "name": "告别库",
+      "kind": "social",
+      "prio": 3,
+      "words": [
+        "再见",
+        "拜拜",
+        "走了",
+        "晚安",
+        "下次聊",
+        "先下了"
+      ],
+      "replies": [
+        "拜拜，有空再来玩～",
+        "晚安，好梦",
+        "下次见！"
+      ]
+    }
+  ],
+  "fallback_replies": [
+    "我还不太懂这句话，你可以输入【教学】教我",
+    "这句话我没学过，换个说法？",
+    "听不懂诶，教教我吧（输入【教学】）"
+  ]
+};
+
+/* 云端知识库（MantleDB，公开只读；写入密钥不在网页里） */
+const KB_URL = "https://mantledb.sh/v2/gamebot772/knowledge";
+const CACHE_KEY = "bot_kb_cache";
+const TAUGHT_KEY = "bot_taught";
+const LOG_KEY = "bot_log";
+
+let KB = DEFAULT_KB;
+
+/* =========================================================
+   2. 分词 + 分类：提出词 → 判断进哪个库
+   规则：情绪词 3 > 话题词 2 > 社交词 1；分数相同再比 prio
+   ========================================================= */
+const norm = s => String(s).toLowerCase()
+  .replace(/[\s，。！？、,.!?~～…\-—"'“”‘’（）()【】\[\]]/g, "");
+
+const WEIGHT = { emotion: 3, topic: 2, social: 1, taught: 4 };
+
+/* 库里的词统一成 {w, kind, wt} */
+function libWords(lib){
+  return (lib.words || []).map(w => {
+    const o = (typeof w === "string") ? { w } : w;
+    const kind = o.kind || lib.kind || "topic";
+    return { w: o.w, kind, wt: o.wt || WEIGHT[kind] || 2 };
+  });
+}
+
+/* 一句话里扫词：长词优先命中，命中片段挖掉，避免短词重复计分 */
+function scan(text, words){
+  let work = text, score = 0;
+  const hits = [];
+  const sorted = [...words].sort((x, y) => y.w.length - x.w.length);
+  for(const item of sorted){
+    const w = norm(item.w);
+    if(!w || !work.includes(w)) continue;
+    score += item.wt;
+    hits.push({ w: item.w, kind: item.kind, wt: item.wt });
+    work = work.split(w).join("\u0000");
+  }
+  return { score, hits };
+}
+
+/* 分类：返回 {lib, score, hits}；全 0 返回 null */
+function classify(text, libs){
+  const q = norm(text);
+  if(!q) return null;
+  let best = null;
+  for(const lib of libs){
+    const r = scan(q, libWords(lib));
+    if(r.score <= 0) continue;
+    const better = !best
+      || r.score > best.score
+      || (r.score === best.score && (lib.prio ?? 9) < (best.lib.prio ?? 9));
+    if(better) best = { lib, score: r.score, hits: r.hits };
+  }
+  return best;
+}
+
+/* 教过的内容：选了库就并进那个库，没选就单独成库；权重 4 最高 */
+function buildLibs(){
+  const libs = JSON.parse(JSON.stringify(KB.libraries || []));
+  const byId = {};
+  for(const lib of libs) byId[lib.id] = lib;
+
+  for(const t of taughtList()){
+    const words = (t.keywords || []).map(w => ({ w, kind: "taught", wt: 4 }));
+    const reps = t.replies || [];
+    const target = t.libId ? byId[t.libId] : null;
+    if(target){
+      target.words = [...(target.words || []), ...words];
+      target.replies = [...(target.replies || []), ...reps];
+    }else{
+      libs.push({
+        id: t.id, name: t.libName || "自定义库", kind: "taught", prio: 0,
+        words, replies: reps
+      });
+    }
+  }
+  return libs;
+}
+
+/* =========================================================
+   3. 会话状态
+   ========================================================= */
+const chatBox = document.getElementById("chat");
+const inp = document.getElementById("inp");
+const sendBtn = document.getElementById("send");
+const teachBtn = document.getElementById("teachBtn");
+const teachBar = document.getElementById("teachBar");
+const teachStep = document.getElementById("teachStep");
+const dotEl = document.getElementById("dot");
+const statusEl = document.getElementById("statusText");
+
+let teachMode = false;
+let pendingQ = "";
+let history = loadLog();     // 当前会话的消息（刷新后还在）
+
+function loadLog(){
+  try { return JSON.parse(localStorage.getItem(LOG_KEY) || "[]"); }
+  catch(e){ return []; }
+}
+
+/* =========================================================
+   3.1 多对话（会话）：本机保存，最多 20 条会话
+   ========================================================= */
+const SESS_KEY = "bot_sessions", SESS_ACT = "bot_sess_active";
+let genToken = 0;            // 每换一次会话就 +1，旧的流式结果直接丢弃
+
+function loadSessions(){
+  try { const a = JSON.parse(localStorage.getItem(SESS_KEY) || "[]"); return Array.isArray(a) ? a : []; }
+  catch(e){ return []; }
+}
+function saveSessions(){
+  try { localStorage.setItem(SESS_KEY, JSON.stringify(sessions.slice(0, 20))); } catch(e){}
+}
+function newSid(){ return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+function titleOf(msgs){
+  const u = (msgs || []).find(m => m.type === "user");
+  if(!u || !u.text) return "新对话";
+  return String(u.text).replace(/\s+/g, " ").trim().slice(0, 16) || "新对话";
+}
+let sessions = loadSessions();
+let activeSid = "";
+
+/* 把旧版的单条记录升级成一条会话 */
+(function initSessions(){
+  const legacy = loadLog();
+  if(!sessions.length){
+    sessions = [{ id: newSid(), ts: Date.now(), title: titleOf(legacy), msgs: legacy }];
+  }
+  const saved = localStorage.getItem(SESS_ACT);
+  activeSid = sessions.some(s => s.id === saved) ? saved : sessions[0].id;
+  const cur = sessions.find(s => s.id === activeSid);
+  history = (cur && Array.isArray(cur.msgs)) ? cur.msgs : [];
+  try { localStorage.setItem(SESS_ACT, activeSid); } catch(e){}
+  saveSessions();
+})();
+
+function activeSession(){ return sessions.find(s => s.id === activeSid); }
+
+function saveLog(){
+  history = history.slice(-60);
+  const s = activeSession();
+  if(s){ s.msgs = history; s.title = titleOf(history); s.ts = Date.now(); }
+  try { localStorage.setItem(LOG_KEY, JSON.stringify(history)); } catch(e){}
+  saveSessions();
+  renderSessions();
+}
+function taughtList(){
+  try { return JSON.parse(localStorage.getItem(TAUGHT_KEY) || "[]"); }
+  catch(e){ return []; }
+}
+function saveTaught(list){
+  try { localStorage.setItem(TAUGHT_KEY, JSON.stringify(list)); } catch(e){}
+  refreshAiBtn();
+  refreshExportNum();
+}
+
+/* =========================================================
+   3.5 导出教学记录（复制发我 → 推上云端）
+   ========================================================= */
+const exportBtn = document.getElementById("exportBtn");
+const exportNum = document.getElementById("exportNum");
+const overlay = document.getElementById("overlay");
+const exportBox = document.getElementById("exportBox");
+const exportCount = document.getElementById("exportCount");
+const copyBtn = document.getElementById("copyBtn");
+const closeBtn = document.getElementById("closeBtn");
+const NS = "gamebot772";
+
+function refreshExportNum(){
+  const n = taughtList().length;
+  if(exportNum) exportNum.textContent = String(n);
+}
+
+function buildExport(){
+  const list = taughtList();
+  return JSON.stringify({
+    namespace: NS,
+    exportedAt: new Date().toISOString().slice(0, 10),
+    count: list.length,
+    intents: list.map(i => ({
+      keywords: i.keywords,
+      replies: i.replies,
+      libId: i.libId || null,
+      libName: i.libName || null
+    }))
+  }, null, 2);
+}
+
+function openExport(){
+  exportBox.value = buildExport();
+  exportCount.textContent = String(taughtList().length);
+  overlay.classList.add("show");
+  setTimeout(() => { try { exportBox.focus(); exportBox.select(); } catch(e){} }, 60);
+}
+
+function closeExport(){ overlay.classList.remove("show"); }
+
+async function doCopy(){
+  const text = exportBox.value;
+  let ok = false;
+  try{
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  }catch(e){
+    try{ exportBox.select(); ok = document.execCommand("copy"); }catch(_){ ok = false; }
+  }
+  copyBtn.textContent = ok ? "已复制 ✓" : "请长按手动复制";
+  setTimeout(() => { copyBtn.textContent = "复制"; }, 1600);
+}
+
+/* 选库面板：教学完成后由用户指定放进哪个库 */
+const pickBox = document.getElementById("pickBox");
+const pickList = document.getElementById("pickList");
+const pickSummary = document.getElementById("pickSummary");
+const pickCancel = document.getElementById("pickCancel");
+let pickQ = "", pickA = "";
+
+function openPicker(q, a){
+  pickQ = q; pickA = a;
+  pickSummary.textContent = "「" + q + "」→「" + a + "」";
+  pickList.innerHTML = "";
+  (KB.libraries || []).forEach(lib => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = lib.name;
+    b.onclick = () => commitPick(lib.id, lib.name);
+    pickList.appendChild(b);
+  });
+  const nb = document.createElement("button");
+  nb.className = "chip new";
+  nb.textContent = "＋ 新建一条";
+  nb.onclick = () => commitPick(null, "自定义库");
+  pickList.appendChild(nb);
+  pickBox.classList.add("show");
+}
+
+function commitPick(libId, libName){
+  const list = taughtList();
+  list.push({
+    id: "t" + Date.now(),
+    keywords: [pickQ],
+    replies: [pickA],
+    libId: libId,
+    libName: libName
+  });
+  saveTaught(list);
+  pickBox.classList.remove("show");
+  botSay("✅ 已放进「" + libName + "」\n「" + pickQ + "」→「" + pickA + "」\n（本机保存；点 📤 导出可推给所有人）");
+  pickQ = ""; pickA = "";
+}
+
+pickCancel.addEventListener("click", () => {
+  pickBox.classList.remove("show");
+  const q = pickQ, a = pickA;
+  pickQ = ""; pickA = "";
+  pushMsg("已取消，这条没保存（" + q + " → " + a + "）", "sys");
+});
+
+exportBtn.addEventListener("click", openExport);
+closeBtn.addEventListener("click", closeExport);
+copyBtn.addEventListener("click", doCopy);
+overlay.addEventListener("click", e => { if(e.target === overlay) closeExport(); });
+
+/* =========================================================
+   4. 渲染
+   ========================================================= */
+function bubble(text, type){
+  const div = document.createElement("div");
+  div.className = "msg " + type;
+  div.textContent = text;
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+  return div;
+}
+
+function typingBubble(){
+  const div = document.createElement("div");
+  div.className = "msg bot typing";
+  div.innerHTML = '<span class="th">正在思考</span><i></i><i></i><i></i>';
+  chatBox.appendChild(div);
+  chatBox.scrollTop = chatBox.scrollHeight;
+  return div;
+}
+
+/* 打字机：服务端一次吐一长段也按节奏逐字显示，短句不至于“啪”一下全出来 */
+function typewriter(el){
+  let acc = "", shown = 0, timer = null;
+  const pump = () => {
+    const remain = acc.length - shown;
+    if(remain <= 0){ el.textContent = acc; if(timer){ clearInterval(timer); timer = null; } return; }
+    /* 短句一字一蹦；长句后半段加快，避免拖太久 */
+    const step = remain > 12 ? Math.max(1, Math.ceil(remain / 5)) : 1;
+    shown = Math.min(acc.length, shown + step);
+    el.textContent = acc.slice(0, shown);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  };
+  timer = setInterval(pump, 60);
+  return {
+    add(t){ acc += t; },
+    flush(){ if(timer){ clearInterval(timer); timer = null; } el.textContent = acc; },
+    get text(){ return acc; }
+  };
+}
+
+function setStatus(text, state){
+  statusEl.textContent = text;
+  dotEl.className = "dot" + (state ? " " + state : "");
+}
+
+/* =========================================================
+   5. 载入知识库：云端优先，失败用缓存，再失败用内置
+   ========================================================= */
+/* 取一次云端词表：中转优先（手机不直连 mantledb.sh，绕开域名被拦），再退回直连 */
+async function fetchCloudKB(){
+  const proxy = cfgBaseOf();
+  const useProxy = activeProvider() === "proxy" && proxy && /supabase\.co\/functions\/v1\//.test(proxy);
+
+  const viaProxy = async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    try{
+      const res = await fetch(proxy, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kb: true }),
+        signal: ctrl.signal
+      });
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      const out = await res.json();
+      if(out && out.error) throw new Error(out.error);
+      const doc = out && out.kb;
+      if(!doc || !Array.isArray(doc.libraries)) throw new Error("格式不是 v2");
+      return doc;
+    } finally { clearTimeout(timer); }
+  };
+
+  const viaDirect = async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    try{
+      const res = await fetch(KB_URL + "?t=" + Date.now(), {cache:"no-store", signal:ctrl.signal});
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if(!data || !Array.isArray(data.libraries)) throw new Error("格式不是 v2");
+      return data;
+    } finally { clearTimeout(timer); }
+  };
+
+  const tries = useProxy ? [["proxy", viaProxy], ["direct", viaDirect]] : [["direct", viaDirect]];
+  let lastErr = null;
+  for(const [name, fn] of tries){
+    try{
+      const doc = await fn();
+      return { doc, via: name };
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error("拿不到云端词表");
+}
+
+async function loadKB(){
+  try{
+    const { doc, via } = await fetchCloudKB();
+    KB = doc;
+    localStorage.setItem(CACHE_KEY, JSON.stringify(KB));
+    setStatus(via === "proxy" ? "词库已同步（中转）" : "词库已同步", "on");
+  }catch(e){
+    const cached = localStorage.getItem(CACHE_KEY);
+    if(cached){
+      try{ KB = JSON.parse(cached); setStatus("离线 · 缓存词库", "off"); return; }
+      catch(_){}
+    }
+    KB = DEFAULT_KB;
+    setStatus("离线 · 内置词库", "off");
+  }
+}
+
+/* =========================================================
+   6. 回复逻辑
+   ========================================================= */
+function fallbackReply(){
+  const d = KB.fallback_replies || DEFAULT_KB.fallback_replies;
+  return d[Math.floor(Math.random() * d.length)];
+}
+
+function reply(text){
+  const hit = classify(text, buildLibs());
+  if(hit){
+    const list = hit.lib.replies || [];
+    if(list.length) return list[Math.floor(Math.random() * list.length)];
+  }
+  return fallbackReply();
+}
+
+/* =========================================================
+   6.5 AI 模式：库里没命中时交给模型
+   页面直接调接口，密钥只存本机浏览器 localStorage
+   手机同样可用（不需要电脑、不需要中转）
+   ========================================================= */
+const CFG_KEY = "bot_api_cfg";
+const AI_SYS = "你是「解压放松小游戏」网页里的聊天机器人，名字叫 Vesper（中文可以叫“晚星”）。用中文口语，最多两句话，不要分点、不要用 markdown、不要写标题；"
+  + "对方问你是谁、你叫什么时，就说自己是 Vesper、也叫晚星，是这里陪聊的小机器人，可以陪聊天、也能带他去玩解压点击器；"
+  + "对方说情绪时先接住情绪，再给一句轻的建议；不提模型、不提接口、不说教。";
+
+const PROVIDERS = {
+  proxy:       { base: "https://dslqpzieiwnhfjoibsex.supabase.co/functions/v1/ai-proxy",
+                 model: "cf:@cf/ibm-granite/granite-4.0-h-micro,cf:@cf/qwen/qwen3.8-27b,freeai:auto-fast,kilo:kilo-auto/free,cf:@cf/openai/gpt-oss-20b,pll:openai-fast,flm:auto,liquid/lfm-3-1.7b:free",
+                 needKey: false },
+  siliconflow: { base: "https://api.siliconflow.cn/v1",                    model: "",                                 needKey: true  },
+  modelscope:  { base: "https://api-inference.modelscope.cn/v1",           model: "ZhipuAI/GLM-4.7-Flash",            needKey: true  },
+  qianfan:     { base: "https://qianfan.baidubce.com/v2",                  model: "ernie-speed-128k",                 needKey: true  },
+  dashscope:   { base: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus",                        needKey: true  },
+  ark:         { base: "https://ark.cn-beijing.volces.com/api/v3",         model: "",                                 needKey: true  },
+  openrouter:  { base: "https://openrouter.ai/api/v1",                     model: "liquid/lfm-3-1.7b:free,nvidia/nemotron-3.5-lightning:free", needKey: true,  freeOnly: true },
+  local:       { base: "http://127.0.0.1:8787",                            model: "",                                 needKey: false },
+  custom:      { base: "",                                                 model: "",                                 needKey: true  }
+};
+
+let cfg = (() => {
+  try { return JSON.parse(localStorage.getItem(CFG_KEY) || "{}") || {}; }
+  catch(e){ return {}; }
+})();
+
+/* 老默认队列自动升级到新的多模型队列（用户自己改过的不动） */
+(function migrateModelChain(){
+  const oldDefaults = [
+    "liquid/lfm-3-1.7b:free,nvidia/nemotron-3.5-lightning:free",
+    "cf:@cf/qwen/qwen3.8-27b,liquid/lfm-3-1.7b:free",
+    "cf:@cf/qwen/qwen3.8-27b,cf:@cf/meta/llama-3.3-70b-instruct-fp8-fast,cf:@cf/openai/gpt-oss-120b,liquid/lfm-3-1.7b:free",
+    "cf:@cf/openai/gpt-oss-120b,cf:@cf/qwen/qwen3.8-27b,cf:@cf/meta/llama-3.3-70b-instruct-fp8-fast,liquid/lfm-3-1.7b:free",
+    "cf:@cf/ibm-granite/granite-4.0-h-micro,cf:@cf/qwen/qwen3.8-27b,cf:@cf/openai/gpt-oss-20b,liquid/lfm-3-1.7b:free",
+    "cf:@cf/ibm-granite/granite-4.0-h-micro,cf:@cf/qwen/qwen3.8-27b,freeai:auto-fast,cf:@cf/openai/gpt-oss-20b,liquid/lfm-3-1.7b:free",
+    "cf:@cf/ibm-granite/granite-4.0-h-micro,cf:@cf/qwen/qwen3.8-27b,freeai:auto-fast,cf:@cf/openai/gpt-oss-20b,pll:openai-fast,liquid/lfm-3-1.7b:free",
+    "cf:@cf/ibm-granite/granite-4.0-h-micro,cf:@cf/qwen/qwen3.8-27b,freeai:auto-fast,cf:@cf/openai/gpt-oss-20b,pll:openai-fast,flm:auto,liquid/lfm-3-1.7b:free"
+  ];
+  const cur = String(cfg.model || "").trim();
+  if((cfg.provider === "proxy" || !cfg.provider) && oldDefaults.indexOf(cur) >= 0){
+    cfg.model = PROVIDERS.proxy.model;
+    try{ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }catch(e){}
+  }
+})();
+
+/* 第一次打开、本地还没有配置时，默认就当中转模式（开箱即用，不用填任何东西） */
+if(!cfg.provider) cfg.provider = "proxy";
+if(!cfg.base && PROVIDERS[cfg.provider] && PROVIDERS[cfg.provider].base) cfg.base = PROVIDERS[cfg.provider].base;
+if(!cfg.model && PROVIDERS[cfg.provider] && PROVIDERS[cfg.provider].model) cfg.model = PROVIDERS[cfg.provider].model;
+
+function cfgReady(){
+  if(cfg.provider === "local" || cfg.provider === "proxy") return !!(cfgBaseOf() && cfg.model);
+  return !!(cfg.base && cfg.key && cfg.model);
+}
+function cfgBaseOf(){
+  return (cfg.base || (PROVIDERS[cfg.provider] || {}).base || "").replace(/\/+$/, "");
+}
+function cfgBase(){
+  return (cfg.base || (PROVIDERS[cfg.provider] || {}).base || "").replace(/\/+$/, "");
+}
+
+const aiBtn  = document.getElementById("aiBtn");
+const cfgBtn = document.getElementById("cfgBtn");
+const cfgBox = document.getElementById("cfgBox");
+const cfgProvider = document.getElementById("cfgProvider");
+const cfgBaseIn  = document.getElementById("cfgBase");
+const cfgKeyIn   = document.getElementById("cfgKey");
+const cfgModelIn = document.getElementById("cfgModel");
+const cfgModelList = document.getElementById("cfgModelList");
+const cfgMsg = document.getElementById("cfgMsg");
+let aiOn = localStorage.getItem("bot_ai_on") === "1" && cfgReady();
+
+function refreshAiBtn(){ aiBtn.classList.toggle("active", aiOn); }
+/* 加载时按上次的开关状态点亮按钮，否则刷新后侧栏会误显示「未开启」 */
+try{ refreshAiBtn(); }catch(e){}
+
+function setCfgMsg(text, kind){
+  cfgMsg.textContent = text || "";
+  cfgMsg.className = "cfg-msg" + (kind ? " " + kind : "");
+}
+
+/* ---------- 设置面板 ---------- */
+function openCfg(){
+  cfgProvider.value = cfg.provider || "proxy";
+  cfgBaseIn.value = cfg.base || ((PROVIDERS[cfgProvider.value] || {}).base || "");
+  cfgKeyIn.value = cfg.key || "";
+  cfgModelIn.value = cfg.model || "";
+  document.getElementById("cfgKBKey").value = cfg.kbKey || "";
+  document.getElementById("cfgAutoLearn").checked = cfg.autoLearn !== false;
+  cfgModelList.style.display = "none";
+  cfgModelList.innerHTML = "";
+  syncProviderUI(true);
+  setCfgMsg("");
+  cfgBox.classList.add("show");
+}
+function closeCfg(){ cfgBox.classList.remove("show"); }
+
+function syncProviderUI(fillDefault){
+  const p = PROVIDERS[cfgProvider.value] || {};
+  const noKey = !(PROVIDERS[cfgProvider.value] || {}).needKey;
+  document.getElementById("cfgBaseRow").style.display = cfgProvider.value === "local" ? "none" : "";
+  document.getElementById("cfgKeyRow").style.display = noKey ? "none" : "";
+  cfgBaseIn.placeholder = p.base ? p.base : "https://你的接口地址/v1";
+  if(fillDefault){
+    if(!cfgBaseIn.value) cfgBaseIn.value = p.base || "";
+    cfgModelIn.placeholder = p.model ? ("例如 " + p.model) : "填模型名";
+  }
+  if(!cfgModelIn.value && p.model) cfgModelIn.placeholder = "例如 " + p.model;
+}
+
+cfgBtn.addEventListener("click", openCfg);
+document.getElementById("cfgClose").addEventListener("click", closeCfg);
+
+cfgProvider.addEventListener("change", () => {
+  const p = PROVIDERS[cfgProvider.value] || {};
+  /* 关键：切换平台立刻同步到内存和本地存储，
+     不依赖用户再点“保存”，否则预热/自检会读到旧 provider */
+  cfg.provider = cfgProvider.value;
+  cfg.base = p.base || "";
+  cfg.model = p.model || "";
+  cfgBaseIn.value = cfg.base;
+  cfgModelIn.value = cfg.model;
+  cfgModelList.style.display = "none";
+  try{ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }catch(e){}
+  syncProviderUI(false);
+  setCfgMsg("已切到：" + cfgProvider.options[cfgProvider.selectedIndex].text.split("（")[0]
+    + (cfgProvider.value === "proxy" ? " · 现在可以点「预热中转」试试" : ""));
+  stopWarm();
+  if(cfgReady()) startWarm();
+});
+
+document.getElementById("cfgSave").addEventListener("click", () => {
+  cfg.provider = cfgProvider.value;
+  cfg.base = (cfgBaseIn.value || "").trim();
+  cfg.key = (cfgKeyIn.value || "").trim();
+  cfg.model = (cfgModelIn.value || "").trim();
+  cfg.kbKey = (document.getElementById("cfgKBKey").value || "").trim();
+  cfg.autoLearn = document.getElementById("cfgAutoLearn").checked;
+  localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  if(!cfgReady()){
+    aiOn = false;
+    localStorage.setItem("bot_ai_on", "0");
+    refreshAiBtn();
+    setCfgMsg("还没填全（密钥或模型空着）", "err");
+    return;
+  }
+  setCfgMsg("✅ 已保存。回去点 🤖 AI 就能用了", "ok");
+  stopWarm();
+  if(cfgReady()) startWarm();
+  closeCfg();
+  pushMsg("⚙ 接口已保存：" + cfgProvider.options[cfgProvider.selectedIndex].text.split("（")[0] + " · " + cfg.model, "sys");
+});
+
+/* =========================================================
+  6.4b 顶栏「选模型」快捷按钮：不用进设置也能换模型
+  - 点一个模型就当主模型，原队列里其它模型继续当后备
+  - 列表缓存在本机，重新打开面板不用再拉一次
+  ========================================================= */
+const MODEL_CACHE_KEY = "bot_models_cache";
+const modelChip = document.getElementById("modelChip");
+const modelChipName = document.getElementById("modelChipName");
+const modelBox = document.getElementById("modelBox");
+const modelListEl = document.getElementById("modelList");
+const modelNote = document.getElementById("modelNote");
+
+/* 模型名缩成一个短标签：cf:@cf/qwen/qwen3.8-27b → qwen3.8-27b */
+function shortModel(id){
+  if(!id) return "未选模型";
+  let s = String(id).trim();
+  if(/^cf[:/]/i.test(s)) s = s.replace(/^cf[:/]/i, "").replace(/^@cf\//, "");
+  s = s.replace(/:free$/, "").replace(/^~/, "");
+  const parts = s.split("/").filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : s;
+}
+const SRC_MAP = [
+  [/^cf[:/]/i, "Cloudflare"],
+  [/^vaaya[:/]/i, "Vaaya"],
+  [/^freeai[:/]/i, "Free.ai"],
+  [/^pll[:/]/i, "Pollinations"],
+  [/^flm[:/]/i, "FLM"],
+  [/^kilo[:/]/i, "Kilo"],
+  [/^cohere[:/]/i, "Cohere"],
+  [/^groq[:/]/i, "Groq"]
+];
+function sourceOf(id){
+  const s = String(id || "");
+  for(const [re, name] of SRC_MAP) if(re.test(s)) return name;
+  return "OpenRouter";
+}
+function renderModelChip(){
+  const chain = modelList();
+  if(!chain.length){ modelChipName.textContent = "未选模型"; return; }
+  const extra = chain.length - 1;
+  modelChipName.textContent = shortModel(chain[0]) + (extra > 0 ? " +" + extra : "");
+  modelChip.title = "当前队列：" + chain.join(" → ");
+}
+
+/* 常用模型兜底清单：拉取失败时也能换模型，不至于卡死 */
+const FALLBACK_MODELS = [
+  "cf:@cf/qwen/qwen3.8-27b",
+  "cf:@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "cf:@cf/openai/gpt-oss-120b",
+  "cf:@cf/openai/gpt-oss-20b",
+  "cf:@cf/zai-org/glm-5.3",
+  "cf:@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+  "liquid/lfm-3-1.7b:free",
+  "nvidia/nemotron-3.5-lightning:free",
+  "z-ai/glm-5.3:free",
+  "google/gemma-4-31b-it:free"
+];
+
+/* 拉可用模型（中转模式由服务端代问，不用前端密钥）
+   - 8 秒超时，失败自动重试一次（手机刚唤醒时第一次请求容易失败）
+   - 全部失败才抛错，由上层退回兜底清单 */
+async function fetchModelGroupsOnce(){
+  const base = cfgBaseOf();
+  if(!base) throw new Error("没填中转地址");
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try{
+    const r = await fetch(base, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ models: true }),
+      signal: ctrl.signal
+    });
+    let d = {};
+    try{ d = await r.json(); }catch(e){}
+    if(!r.ok || d.error) throw new Error(d.error || ("HTTP " + r.status));
+    const ids = (d.models || []).slice();
+    if(!ids.length) throw new Error("列表是空的");
+    return { ids, groups: d.groups || {} };
+  }finally{
+    clearTimeout(timer);
+  }
+}
+async function fetchModelGroups(){
+  let lastErr = null;
+  for(let i = 0; i < 2; i++){
+    try{
+      const pack = await fetchModelGroupsOnce();
+      try{ localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify({ t: Date.now(), ids: pack.ids, groups: pack.groups })); }catch(e){}
+      return pack;
+    }catch(e){
+      lastErr = e;
+      if(i === 0) await new Promise(r => setTimeout(r, 800));
+    }
+  }
+  throw lastErr || new Error("拉取失败");
+}
+function cachedModels(){
+  try{
+    const d = JSON.parse(localStorage.getItem(MODEL_CACHE_KEY) || "{}");
+    return (d && Array.isArray(d.ids) && d.ids.length) ? d.ids : null;
+  }catch(e){ return null; }
+}
+function cachedGroups(){
+  try{
+    const d = JSON.parse(localStorage.getItem(MODEL_CACHE_KEY) || "{}");
+    return (d && d.groups) ? d.groups : null;
+  }catch(e){ return null; }
+}
+/* 每个上游一行小标题；没配密钥的也要显示，让"有哪些可选项"一目了然 */
+const SRC_ORDER = [
+  ["Cloudflare", "额度大，默认先走"],
+  ["Free.ai", "每天 3 万 token · 1000 次/月"],
+  ["Pollinations", "免密钥兜底"],
+  ["Kilo", "10 个免费模型 · 已接通"],
+  ["FLM", "免密钥 · 每天 2 万次"],
+  ["Vaaya", "免费池需 GitHub 校验"],
+  ["OpenRouter", "免费模型每天 50 次"],
+  ["Cohere", "未配置密钥"],
+  ["Groq", "未配置密钥"]
+];
+function renderModelSheet(ids, groups){
+  const chain = modelList();
+  const gl = groups || {};
+  const rowOf = (id) => {
+    const on = chain.includes(id);
+    return '<button class="model-item' + (on ? " on" : "") + '" data-model="' + String(id).replace(/"/g, "&quot;") + '">'
+      + '<span class="mi-name">' + (String(id).indexOf("cf:") === 0 ? shortModel(id) : id) + '</span>'
+      + '<span class="mi-tag">' + sourceOf(id) + '</span>'
+      + '<svg class="ico mi-ok"><use href="#i-spark"/></svg>'
+      + '</button>';
+  };
+  const bySrc = {};
+  ids.forEach(id => { const s = sourceOf(id); (bySrc[s] = bySrc[s] || []).push(id); });
+  let html = "";
+  const known = SRC_ORDER.map(x => x[0]);
+  const extra = Object.keys(bySrc).filter(s => known.indexOf(s) < 0);
+  SRC_ORDER.concat(extra.map(s => [s, ""])).forEach(([name, hint]) => {
+    const list = bySrc[name] || [];
+    const g = gl[name.toLowerCase()] || gl[name] || null;
+    const err = (g && g.error) ? String(g.error) : "";
+    if(!list.length && !err) return;
+    const head = name + "（" + (list.length ? list.length + " 个" : "暂不可用") + (hint ? " · " + hint : "") + "）";
+    html += '<div class="model-sec">' + head + '</div>';
+    if(list.length) html += list.map(rowOf).join("");
+    if(err) html += '<div class="model-note" style="margin:2px 0 8px">⚠ ' + err.replace(/</g, "&lt;") + '</div>';
+  });
+  modelListEl.innerHTML = html;
+  modelNote.textContent = "共 " + ids.length + " 个可选 · 当前队列 " + chain.length + " 个："
+    + chain.map(shortModel).join(" → ");
+  /* 打开就停在当前模型那一行，不用自己翻 */
+  const on = modelListEl.querySelector(".model-item.on");
+  if(on) try{ on.scrollIntoView({ block: "center" }); }catch(e){}
+}
+async function openModelBox(){
+  modelBox.classList.add("show");
+  const cached = cachedModels();
+  if(cached){ renderModelSheet(cached, cachedGroups()); modelNote.textContent = "共 " + cached.length + " 个可选（本机缓存）"; }
+  else { modelListEl.innerHTML = '<div class="model-note">正在拉取模型…（服务器刚醒会慢，最多等 15 秒）</div>'; }
+  try{
+    const pack = await fetchModelGroups();
+    renderModelSheet(pack.ids, pack.groups);
+  }catch(e){
+    if(cached){
+      modelNote.textContent = "这次刷新失败（" + (e.message || "网络问题") + "），先用手上的缓存清单";
+    }else{
+      renderModelSheet(FALLBACK_MODELS, null);
+      modelNote.textContent = "拉取失败（" + (e.message || "网络问题") + "）：先给你十个常用模型，点仍可切换；"
+        + "网络好了再点「重新拉取」看全量清单";
+    }
+  }
+}
+/* 选中即当主模型：排到第一位，其余去重后继续当后备，最多 4 个 */
+function pickModel(id){
+  const rest = modelList().filter(x => x !== id);
+  const chain = [id].concat(rest).slice(0, 4);
+  cfg.model = chain.join(",");
+  try{ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }catch(e){}
+  cfgModelIn.value = cfg.model;
+  renderModelChip();
+  const ids = cachedModels() || [];
+  if(ids.length) renderModelSheet(ids, cachedGroups());
+  pushMsg("🔀 已换成「" + shortModel(id) + "」（" + sourceOf(id) + "）"
+    + (chain.length > 1 ? "，后面还有 " + (chain.length - 1) + " 个当后备" : ""), "sys");
+}
+modelChip.addEventListener("click", openModelBox);
+modelListEl.addEventListener("click", (e) => {
+  const item = e.target.closest(".model-item");
+  if(!item || !item.dataset.model) return;
+  pickModel(item.dataset.model);
+  modelBox.classList.remove("show");
+});
+document.getElementById("modelReload").addEventListener("click", async () => {
+  modelListEl.innerHTML = '<div class="model-note">正在重新拉取…</div>';
+  try{ const pack = await fetchModelGroups(); renderModelSheet(pack.ids, pack.groups); }
+  catch(e){
+    renderModelSheet(FALLBACK_MODELS, null);
+    modelNote.textContent = "拉取失败（" + (e.message || "网络问题") + "）：已切到十个常用模型，网络恢复后再点一次";
+  }
+});
+document.getElementById("modelAdv").addEventListener("click", () => {
+  modelBox.classList.remove("show");
+  openCfg();
+});
+document.getElementById("modelClose").addEventListener("click", () => modelBox.classList.remove("show"));
+modelBox.addEventListener("click", (e) => { if(e.target === modelBox) modelBox.classList.remove("show"); });
+renderModelChip();
+
+/* ---------- 拉模型列表 ---------- */
+/* 拉模型列表：中转模式由服务端代问 OpenRouter（不用密钥、也不受本地跨域限制） */
+async function fetchModelIds(){
+  const prov = cfgProvider.value || cfg.provider;
+  const base = (cfgBaseIn.value || "").trim().replace(/\/+$/, "") || (PROVIDERS[prov] || {}).base;
+  const key  = (cfgKeyIn.value || "").trim();
+
+  if(prov === "proxy"){
+    if(!base) throw new Error("没填中转地址");
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    let r;
+    try{
+      r = await fetch(base, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ models: true }),
+        signal: ctrl.signal
+      });
+    }catch(e){
+      clearTimeout(timer);
+      throw new Error("连不上中转（" + (e.name === "AbortError" ? "超过 12 秒没响应" : "网络被拦或断网") + "）");
+    }
+    clearTimeout(timer);
+    let d = {};
+    try{ d = await r.json(); }catch(e){}
+    if(!r.ok || d.error) throw new Error(d.error || ("HTTP " + r.status));
+    const ids = (d.models || []).slice();
+    if(!ids.length) throw new Error("中转返回的列表是空的");
+    const g = d.groups || {};
+    const or_ = g.openrouter || {}, gq = g.groq || {}, cf = g.cf || {};
+    const bits = [];
+    if(or_.count != null) bits.push("OpenRouter 免费 " + or_.count + "（平台共 " + (or_.total || "?") + "）");
+    if(cf.count != null) bits.push("Cloudflare " + cf.count);
+    if(gq.count != null) bits.push("Groq " + gq.count);
+    if(gq.error) bits.push("Groq：" + gq.error);
+    return { ids, note: bits.length ? "（" + bits.join(" · ") + "）" : "" };
+  }
+
+  if(!base) throw new Error("先填接口地址");
+  const headers = key ? { "Authorization": "Bearer " + key } : {};
+  const r = await fetch(base + "/models", { headers });
+  if(!r.ok) throw new Error("HTTP " + r.status + (r.status === 401 ? "（密钥不对或没填）" : ""));
+  const d = await r.json();
+  let ids = (d.data || d.models || []).map(m => m.id || m.name).filter(Boolean);
+  if(prov === "openrouter") ids = ids.filter(id => /:free$/.test(id));
+  ids.sort();
+  if(!ids.length) throw new Error("列表是空的（这个平台可能不提供模型列表，直接手填模型名即可）");
+  return { ids, note: "" };
+}
+
+document.getElementById("cfgFetchModels").addEventListener("click", async () => {
+  setCfgMsg("正在拉取…");
+  try{
+    const { ids, note } = await fetchModelIds();
+    const using = modelList();
+    cfgModelList.innerHTML = ids.map(id =>
+      '<option value="' + id + '"' + (using.includes(id) ? " selected" : "") + ">" +
+      id + (using.includes(id) ? "（正在用）" : "") + "</option>"
+    ).join("");
+    cfgModelList.style.display = "";
+    setCfgMsg("✅ 拉到 " + ids.length + " 个模型" + note + "，点开下面的列表挑一个，会加进模型栏", "ok");
+  }catch(e){
+    setCfgMsg("拉取失败：" + e.message + "；也可以直接手填模型名", "err");
+  }
+});
+cfgModelList.addEventListener("change", () => {
+  const pick = cfgModelList.value;
+  if(!pick) return;
+  const srcTip = /^groq:/.test(pick) ? "（前面的 groq: 是中转识别用的，别删）" : "";
+  const now = modelList();
+  if(!now.includes(pick)){
+    now.push(pick);
+    cfgModelIn.value = now.join(",");
+  }
+  if(srcTip) setCfgMsg("已加入 " + pick + srcTip, "ok");
+});
+
+/* ---------- 密钥显隐 / 一键粘贴 ---------- */
+const cfgEye = document.getElementById("cfgEye");
+cfgEye.addEventListener("click", () => {
+  const showing = cfgKeyIn.type === "text";
+  cfgKeyIn.type = showing ? "password" : "text";
+  cfgEye.innerHTML = showing
+    ? '<svg class="ico"><use href="#i-eye"/></svg>显示'
+    : '<svg class="ico"><use href="#i-eye-off"/></svg>隐藏';
+});
+
+document.getElementById("cfgPaste").addEventListener("click", async () => {
+  try{
+    const t = await navigator.clipboard.readText();
+    if(t && t.trim()){
+      cfgKeyIn.value = t.trim();
+      setCfgMsg("已粘贴进密钥栏，接着点「测试连接」", "ok");
+      return;
+    }
+  }catch(e){}
+  cfgKeyIn.focus();
+  setCfgMsg("浏览器不让直接读剪贴板：长按输入框，选「粘贴」即可", "");
+});
+
+/* ---------- 调模型 ---------- */
+function modelList(){
+  return String(cfg.model || "").split(/[,，\n]+/).map(s => s.trim()).filter(Boolean);
+}
+
+/* 这几个上游对中国大陆来源不友好：调用时强制跑到 us-east-1，出口 IP 换成美国的 */
+const REGION_SENSITIVE = /^(vaaya|cohere|co|freeai|free|fa|groq)[:/]/i;
+function proxyFor(modelId, base){
+  const b = base || cfgBaseOf();
+  if(!b) return { url: b, headers: {} };
+  if(!REGION_SENSITIVE.test(String(modelId || ""))) return { url: b, headers: {} };
+  const url = b + (b.includes("?") ? "&" : "?") + "forceFunctionRegion=us-east-1";
+  return { url, headers: { "x-region": "us-east-1" } };
+}
+
+async function callChat(msgs){
+  if(cfg.provider === "local"){
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 60000);
+    try{
+      const r = await fetch("http://127.0.0.1:8787/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: msgs }),
+        signal: ctrl.signal
+      });
+      const d = await r.json();
+      if(!d.ok) throw new Error(d.error || "中转返回失败");
+      return d.reply;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /* —— Supabase 中转：密钥在服务端，前端只发对话内容 —— */
+  if(cfg.provider === "proxy"){
+    const pbase = cfgBaseOf();
+    if(!pbase) throw new Error("没填中转地址");
+    const pmodels = modelList();
+    if(!pmodels.length) throw new Error("没填模型名");
+    const perrs = [];
+    for(const pm of pmodels){
+      try{
+        const pf = proxyFor(pm, pbase);
+        const r = await fetch(pf.url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...pf.headers },
+          body: JSON.stringify({ model: pm, messages: msgs, temperature: 0.8, max_tokens: 1200 })
+        });
+        let d = {};
+        try{ d = await r.json(); }catch(e){}
+        if(d && d.usage) setUsage(d.usage);
+        if(!r.ok || d.error){
+          const err = new Error((d.code ? d.code + " " : "") + (d.error || ("HTTP " + r.status)));
+          if(d && d.quota) err.quota = true;   // 今日免费额度用完：别再试下一个模型
+          throw err;
+        }
+        const out = String(d.content || "").trim();
+        if(!out) throw new Error("返回空内容");
+        return out;
+      }catch(e){
+        if(e.quota) throw e;
+        perrs.push(pm.split("/").pop() + " → " + e.message);
+      }
+    }
+    throw new Error(perrs.join("；"));
+  }
+
+  const base = cfgBase();
+  if(!base || !cfg.key) throw new Error("还没配置接口：左上角 ☰ → 接口设置");
+  const models = modelList();
+  if(!models.length) throw new Error("没填模型名");
+
+  const errs = [];
+  for(const model of models){
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 60000);
+    try{
+      const headers = { "Content-Type": "application/json", "Authorization": "Bearer " + cfg.key };
+      if(cfg.provider === "openrouter"){
+        headers["HTTP-Referer"] = location.href;
+        headers["X-Title"] = "relax-games-chatbot";
+      }
+      const r = await fetch(base + "/chat/completions", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ model, messages: msgs, temperature: 0.8, max_tokens: 1200 }),
+        signal: ctrl.signal
+      });
+      const raw = await r.text();
+      let d = null;
+      try{ d = JSON.parse(raw); }catch(e){}
+      if(!r.ok){
+        const m = d && (d.error && (d.error.message || d.error) || d.message);
+        throw new Error("HTTP " + r.status + (m ? "：" + m : ""));
+      }
+      const out = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+      if(!out || !String(out).trim()) throw new Error("返回空内容");
+      return String(out).trim();
+    }catch(e){
+      errs.push(model.split("/").pop() + " → " + e.message);
+    }finally{
+      clearTimeout(timer);
+    }
+  }
+  throw new Error(errs.join("；"));
+}
+
+/* ---------- 流式：中转把上游 SSE 原样转发，首字一到就显示 ---------- */
+async function callChatStream(msgs, onDelta){
+  const pbase = cfgBaseOf();
+  if(!pbase) throw new Error("没填中转地址");
+  const models = modelList();
+  if(!models.length) throw new Error("没填模型名");
+  const perrs = [];
+  for(const pm of models){
+    try{
+      const pf = proxyFor(pm, pbase);
+      const r = await fetch(pf.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...pf.headers },
+        body: JSON.stringify({ model: pm, messages: msgs, temperature: 0.8, max_tokens: 1200, stream: true })
+      });
+      const uHead = r.headers.get("x-bot-usage");
+      if(uHead){ try{ setUsage(JSON.parse(uHead)); }catch(e){} }
+
+      if(!r.ok){
+        let d0 = {};
+        try{ d0 = await r.json(); }catch(e){}
+        const err = new Error(d0.error || ("HTTP " + r.status));
+        if(d0.quota) err.quota = true;
+        throw err;
+      }
+
+      const ct = (r.headers.get("content-type") || "").toLowerCase();
+      if(!ct.includes("text/event-stream") || !r.body){
+        /* 服务端还是老版本（不支持流式）：按普通 JSON 一次性收 */
+        let d = {};
+        try{ d = await r.json(); }catch(e){}
+        if(d && d.usage) setUsage(d.usage);
+        const out = String(d.content || "").trim();
+        if(!out) throw new Error("返回空内容");
+        if(onDelta) onDelta(out, out);
+        return out;
+      }
+
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "", acc = "";
+      while(true){
+        const { value, done } = await reader.read();
+        if(done) break;
+        buf += dec.decode(value, { stream: true });
+        let nl;
+        while((nl = buf.indexOf("\n")) >= 0){
+          const line = buf.slice(0, nl).replace(/\r$/, "");
+          buf = buf.slice(nl + 1);
+          if(line.indexOf("data:") !== 0) continue;
+          const data = line.slice(5).trim();
+          if(!data || data === "[DONE]") continue;
+          let j = null;
+          try{ j = JSON.parse(data); }catch(e){ continue; }
+          const ch = (j.choices && j.choices[0]) || {};
+          const piece = (ch.delta && ch.delta.content) || (ch.message && ch.message.content) || "";
+          if(!piece) continue;
+          acc += piece;
+          if(onDelta) onDelta(piece, acc);
+        }
+      }
+      const out = acc.trim();
+      if(!out) throw new Error("返回空内容");
+      return out;
+    }catch(e){
+      if(e.quota) throw e;
+      perrs.push(shortModel(pm) + " → " + e.message);
+    }
+  }
+  throw new Error(perrs.join("；"));
+}
+
+async function aiReply(text, onDelta){
+  const msgs = [{ role: "system", content: AI_SYS }];
+  history.slice(-8).forEach(m => {
+    if(m.type === "user") msgs.push({ role: "user", content: m.text });
+    else if(m.type === "bot") msgs.push({ role: "assistant", content: m.text });
+  });
+  if(!msgs.some(m => m.role === "user" && m.content === text)) msgs.push({ role: "user", content: text });
+  /* 中转模式优先流式；其它平台或流式失败，退回一次性请求 */
+  if(cfg.provider === "proxy" && cfg.stream !== false){
+    try{
+      return await callChatStream(msgs, onDelta);
+    }catch(e){
+      if(e.quota) throw e;
+      const out = await callChat(msgs);
+      if(onDelta) onDelta(out, out);
+      return out;
+    }
+  }
+  const out = await callChat(msgs);
+  if(onDelta) onDelta(out, out);
+  return out;
+}
+
+/* ---------- 测试连接 ---------- */
+document.getElementById("cfgTest").addEventListener("click", async () => {
+  const bak = { provider: cfg.provider, base: cfg.base, key: cfg.key, model: cfg.model };
+  cfg = {
+    provider: cfgProvider.value,
+    base: (cfgBaseIn.value || "").trim(),
+    key: (cfgKeyIn.value || "").trim(),
+    model: (cfgModelIn.value || "").trim()
+  };
+  setCfgMsg("正在请求模型，稍等几秒…");
+  try{
+    const t0 = Date.now();
+    const out = await callChat([{ role: "user", content: "用一句话回我：连接成功" }]);
+    setCfgMsg("✅ 通了（" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒）模型回：" + out.slice(0, 60), "ok");
+  }catch(e){
+    setCfgMsg("❌ 失败：" + e.message, "err");
+  }
+  cfg = bak;
+});
+
+/* ---------- 免费模型每日用量（走中转自己记的次数，OpenRouter :free 配额） ---------- */
+let usage = null;                 // {day,n,limit,left}
+const usageEl = document.getElementById("usageText");
+
+function renderUsage(){
+  const side = document.getElementById("sideUsage");
+  if(!usage || (usage.n == null && !usage.providers)){
+    if(usageEl) usageEl.textContent = "";
+    if(side) side.textContent = "";
+    return;
+  }
+  const pv = usage.providers || {};
+  const orN = (pv.or && pv.or.n != null) ? pv.or.n : (usage.n != null ? usage.n : null);
+  const cfN = (pv.cf && pv.cf.n != null) ? pv.cf.n : null;
+  const gqN = (pv.groq && pv.groq.n != null) ? pv.groq.n : null;
+  const vyN = (pv.vaaya && pv.vaaya.n != null) ? pv.vaaya.n : null;
+  const klN = (pv.kilo && pv.kilo.n != null) ? pv.kilo.n : null;
+  const limit = usage.limit || 50;
+  const left = Math.max(0, limit - (orN || 0));
+
+  if(orN == null && cfN == null){
+    if(usageEl) usageEl.textContent = "";
+    if(side) side.textContent = "";
+    return;
+  }
+  if(usageEl){
+    const bits0 = [`OR ${orN == null ? 0 : orN}/${limit}`];
+    if(cfN) bits0.push(`CF ${cfN}`);
+    if(vyN) bits0.push(`VA ${vyN}`);
+    if(klN) bits0.push(`KL ${klN}`);
+    usageEl.textContent = bits0.join(" · ");
+    usageEl.title = `OpenRouter 免费额度：今日已用 ${orN} 次，剩 ${left} 次（北京时间 8 点重置）`
+      + (cfN != null ? `\nCloudflare 今日 ${cfN} 次（走 Neurons，不占这 50 次）` : "")
+      + (vyN != null ? `\nVaaya 今日 ${vyN} 次（每天 20 万 token，不占这 50 次）` : "")
+      + (klN != null ? `\nKilo 今日 ${klN} 次（免费模型池，不占这 50 次）` : "");
+    usageEl.className = left <= 0 ? "full" : (left <= 5 ? "warn" : "");
+  }
+  if(side){
+    const bits = [`OR ${orN}/${limit}`];
+    if(cfN != null) bits.push(`CF ${cfN}`);
+    if(gqN) bits.push(`Groq ${gqN}`);
+    if(vyN) bits.push(`Vaaya ${vyN}`);
+    side.textContent = "今日 " + bits.join(" · ");
+    side.className = left <= 0 ? "full" : (left <= 5 ? "warn" : "");
+  }
+}
+
+/* 用量统一成「按上游分开」的形状：
+   汇总包（带 providers）直接覆盖；单次调用的包（带 provider）只更新对应上游，
+   避免把 Cloudflare 的调用算成 OpenRouter 的次数。 */
+function mergeUsage(u){
+  if(!u) return null;
+  if(u.providers) return { day: u.day, limit: u.limit || 50, providers: u.providers };
+  if(!u.provider) return u;
+  const prev = (usage && usage.providers) ? usage.providers : { or: { n: null }, cf: { n: null }, groq: { n: null } };
+  const next = { or: { n: prev.or ? prev.or.n : null }, cf: { n: prev.cf ? prev.cf.n : null }, groq: { n: prev.groq ? prev.groq.n : null } };
+  next[u.provider] = { n: (u.raw != null ? u.raw : u.n) };
+  return { day: u.day || (usage && usage.day) || null, limit: u.limit || 50, providers: next };
+}
+function setUsage(u){
+  if(!u) return;
+  usage = mergeUsage(u) || usage;
+  renderUsage();
+  quotaHint();
+}
+
+/* 额度提醒：只在跨过阈值时说一次，同一天不重复刷屏 */
+function quotaHint(){
+  if(!usage) return;
+  const pv = usage.providers || {};
+  if(usage.n == null && !(pv.or && pv.or.n != null)) return;
+  const orN = (pv.or && pv.or.n != null) ? pv.or.n : (usage.n || 0);
+  const left = Math.max(0, (usage.limit || 50) - orN);
+  const day = usage.day || new Date().toISOString().slice(0, 10);
+  let todays = [];
+  try{ todays = JSON.parse(localStorage.getItem("bot_quota_warn") || "[]"); }catch(e){}
+  if(!Array.isArray(todays)) todays = [];
+  const says = [];
+  if(left === 0 && !todays.includes(day + "-0")){
+    says.push("🚫 OpenRouter 今天 50 次免费额度用完了，接下来优先走 Cloudflare；都不可用时就只用词库回答（北京时间早 8 点重置）。");
+    todays.push(day + "-0");
+  }else if(left > 0 && left <= 3 && !todays.includes(day + "-low")){
+    says.push("⏳ OpenRouter 免费模型今天只剩 " + left + " 次了；用完会优先切到 Cloudflare，两个都不可用才只回词库。");
+    todays.push(day + "-low");
+  }
+  if(!says.length) return;
+  localStorage.setItem("bot_quota_warn", JSON.stringify(todays.slice(-14)));
+  says.forEach(t => pushMsg(t, "sys"));
+}
+
+async function refreshUsage(){
+  if(activeProvider() !== "proxy") return null;
+  const base = cfgBaseOf();
+  if(!base) return null;
+  try{
+    const r = await fetch(base, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ usage: true })
+    });
+    const d = await r.json();
+    if(d && d.usage) setUsage(d.usage);
+    return usage;
+  }catch(e){ return null; }
+}
+
+/* ---------- 预热 / 保活：把中转实例叫醒，减少冷启动等待 ---------- */
+let warmTimer = null;
+const WARM_MS = 5 * 60 * 1000;   // 页面开着时每 5 分钟叫醒一次
+
+/* 面板开着时以面板为准，避免“看起来是中转、内部还认旧平台” */
+function activeProvider(){
+  if(cfgBox.classList.contains("show") && cfgProvider.value) return cfgProvider.value;
+  return cfg.provider || "";
+}
+
+async function warmUp(){
+  if(activeProvider() !== "proxy") return { ok: false, skip: true, ms: 0 };
+  const base = cfgBaseOf();
+  if(!base) return { ok: false, skip: true, ms: 0 };
+  const t0 = Date.now();
+  try{
+    const r = await fetch(base, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ping: true })
+    });
+    let d = {};
+    try{ d = await r.json(); }catch(e){}
+    return { ok: r.ok && d.warm === "ok", ms: Date.now() - t0 };
+  }catch(e){
+    return { ok: false, ms: Date.now() - t0, err: e.message };
+  }
+}
+
+async function warmTick(){
+  if(document.hidden) return;
+  await warmUp();
+}
+function startWarm(){
+  if(warmTimer) return;
+  if(activeProvider() !== "proxy") return;
+  warmTick();
+  warmTimer = setInterval(warmTick, WARM_MS);
+}
+function stopWarm(){
+  if(warmTimer) clearInterval(warmTimer);
+  warmTimer = null;
+}
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden) stopWarm();
+  else startWarm();
+});
+
+document.getElementById("cfgWarm").addEventListener("click", async () => {
+  setCfgMsg("正在叫醒中转…");
+  const r = await warmUp();
+  if(r.skip){
+    const now = (PROVIDERS[cfgProvider.value] || {}).needKey === false ? "当前平台不用预热" : "当前不是中转模式，不用预热";
+    setCfgMsg(now + "（现在是 " + cfgProvider.options[cfgProvider.selectedIndex].text.split("（")[0] + "）", "");
+    return;
+  }
+  setCfgMsg(r.ok ? ("🔥 已预热，" + (r.ms / 1000).toFixed(1) + " 秒响应。接下来第一次对话会明显快")
+                 : ("预热失败：" + (r.err || "没连上")), r.ok ? "ok" : "err");
+});
+
+/* ---------- 网络自检：哪里断了，一眼看出来 ---------- */
+document.getElementById("cfgDiag").addEventListener("click", async () => {
+  const lines = [];
+  const modeName = { proxy: "Supabase 中转", local: "本机中转", openrouter: "OpenRouter 直连" }[cfgProvider.value] || "直连";
+  lines.push("模式：" + modeName + (cfgProvider.value === "proxy" ? "（密钥在服务端）" : ""));
+
+  /* ① 知识库能不能读 */
+  try{
+    const r = await fetch(KB_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    lines.push("① 知识库：✅ 读到 " + (d.libraries || []).length + " 个库");
+  }catch(e){
+    lines.push("① 知识库：❌ " + (e.message || "读不到"));
+  }
+
+  /* ② 接口域名连不连得上 */
+  const base = (((cfgBaseIn.value || "").trim()) || ((PROVIDERS[cfgProvider.value] || {}).base || "")).replace(/\/+$/, "");
+  const key  = (cfgKeyIn.value || "").trim();
+  if(cfgProvider.value === "local"){
+    lines.push("② 接口：本地中转模式，跳过域名检查");
+    setCfgMsg(lines.join("\n"));
+    return;
+  }
+  if(cfgProvider.value === "proxy"){
+    try{
+      const r = await fetch(base, { method: "OPTIONS" });
+      lines.push("② 中转：✅ 能连上（HTTP " + r.status + "）");
+    }catch(e){
+      lines.push("② 中转：❌ 连不上 supabase · 换 WiFi/流量再试");
+      setCfgMsg(lines.join("\n"));
+      return;
+    }
+    const bakP = { provider: cfg.provider, base: cfg.base, key: cfg.key, model: cfg.model };
+    cfg = { provider: "proxy", base: base, key: "", model: (cfgModelIn.value || "").trim() };
+    setCfgMsg(lines.concat(["③ 模型：正在试…"]).join("\n"));
+    try{
+      const t1 = Date.now();
+      const out = await callChat([{ role: "user", content: "回两个字：在的" }]);
+      lines.push("③ 模型：✅ " + ((Date.now() - t1) / 1000).toFixed(1) + " 秒 · " + out.slice(0, 30));
+    }catch(e){
+      lines.push("③ 模型：❌ " + (e.message || "失败"));
+    }
+    cfg = bakP;
+    setCfgMsg(lines.join("\n"), lines.some(l => l.includes("❌")) ? "err" : "ok");
+    return;
+  }
+  let host = base;
+  try{ host = new URL(base).host; }catch(e){}
+  try{
+    const r = await fetch(base + "/models", { headers: key ? { Authorization: "Bearer " + key } : {} });
+    lines.push("② 接口域名：✅ " + host + " 连得上（HTTP " + r.status + "）");
+  }catch(e){
+    lines.push("② 接口域名：❌ " + host + " 连不上 · 这是网络把域名拦了，不是密钥问题，换 WiFi/流量再试");
+    setCfgMsg(lines.join("\n"));
+    return;
+  }
+
+  /* ③ 真发一句，看模型 */
+  const bak = { provider: cfg.provider, base: cfg.base, key: cfg.key, model: cfg.model };
+  cfg = {
+    provider: cfgProvider.value,
+    base: (cfgBaseIn.value || "").trim(),
+    key: key,
+    model: (cfgModelIn.value || "").trim()
+  };
+  setCfgMsg((lines.concat(["③ 模型：正在试…"])).join("\n"));
+  try{
+    const t0 = Date.now();
+    const out = await callChat([{ role: "user", content: "回两个字：在的" }]);
+    lines.push("③ 模型：✅ " + ((Date.now() - t0) / 1000).toFixed(1) + " 秒 · " + out.slice(0, 30));
+  }catch(e){
+    lines.push("③ 模型：❌ " + (e.message || "失败"));
+  }
+  cfg = bak;
+  setCfgMsg(lines.join("\n"), lines.some(l => l.includes("❌")) ? "err" : "ok");
+});
+
+aiBtn.addEventListener("click", async () => {
+  if(!cfgReady()){    pushMsg("🤖 先打开左上角 ☰ → 接口设置，填一下密钥，填一次就永久记住", "sys");
+    openCfg();
+    return;
+  }
+  aiOn = !aiOn;
+  localStorage.setItem("bot_ai_on", aiOn ? "1" : "0");
+  refreshAiBtn();
+  pushMsg(aiOn ? "🤖 AI 模式已开启：库里没命中的话交给模型答" : "AI 模式已关闭", "sys");
+});
+
+/* =========================================================
+   6.6 AI 回答沉淀进知识库
+   - 本机：进「教过的」列表，权重 4，下次直接命中
+   - 云端：填了写入密钥才推，合并进对应库，所有人共享
+   ========================================================= */
+let kbPushBusy = false, kbPushWarned = false;
+
+async function learnFromAI(q, a){
+  if(cfg.autoLearn === false) return;
+  const list = taughtList();
+  if(list.some(i => (i.keywords || [])[0] === q && (i.replies || [])[0] === a)) return;
+
+  /* 说明：AI 只在“库没命中”时被调用，所以这里 classify 必然为空，
+     统一收进「AI 答疑库」，别让归类判断把内容挡在云端外面 */
+  const hit = classify(q, buildLibs());
+  const libId   = hit ? hit.lib.id   : "ai";
+  const libName = hit ? hit.lib.name : "AI 答疑库";
+  list.push({ id: "a" + Date.now(), keywords: [q], replies: [a], libId, libName, src: "ai" });
+  saveTaught(list);
+
+  pushMsg("🗂 已收录：「" + libName + "」 · 下次同样的话直接答，不再调模型", "sys");
+
+  cloudLearn({ q, a, libId });
+}
+
+/* 推到云端：中转模式走服务端（密钥不出服务器），否则用本地填的写入密钥 */
+let learnWarned = false;
+async function cloudLearn(item){
+  if(activeProvider() === "proxy"){
+    const base = cfgBaseOf();
+    if(!base) return;
+    try{
+      const r = await fetch(base, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ learn: item })
+      });
+      let d = {};
+      try{ d = await r.json(); }catch(e){}
+      if(!r.ok || d.error) throw new Error(d.error || ("HTTP " + r.status));
+      pushMsg("☁ 已推到云端「" + (d.libName || "AI 答疑库") + "」，所有人下次都能命中", "sys");
+      loadKB();   // 让本地缓存也拿到新库
+    }catch(e){
+      if(!learnWarned){
+        learnWarned = true;
+        pushMsg("☁ 云端没推上去（" + e.message + "），这条先存在本机", "sys");
+      }
+    }
+    return;
+  }
+  if(cfg.kbKey) kbPush(item);
+}
+
+async function kbPush(item){
+  if(kbPushBusy){ return; }
+  kbPushBusy = true;
+  try{
+    const g = await fetch(KB_URL + "?t=" + Date.now(), { cache: "no-store" });
+    if(!g.ok) throw new Error("读云端失败 HTTP " + g.status);
+    const doc = await g.json();
+    const libs = doc.libraries || [];
+    let lib = libs.find(l => l.id === item.libId);
+    if(!lib && item.libId === "ai"){
+      lib = { id: "ai", name: "AI 答疑库", kind: "taught", prio: 0, words: [], replies: [] };
+      libs.push(lib);
+    }
+    if(!lib) throw new Error("云端找不到这个库");
+
+    lib.words = lib.words || [];
+    lib.replies = lib.replies || [];
+    const sameWord = lib.words.some(w => (typeof w === "string" ? w : w.w) === item.q);
+    const sameReply = lib.replies.includes(item.a);
+    if(sameWord && sameReply){ kbPushBusy = false; return; }
+
+    if(!sameWord) lib.words.push({ w: item.q, kind: "taught", wt: 4 });
+    if(!sameReply) lib.replies.push(item.a);
+
+    /* 额度保护：每库词 ≤120、回复 ≤60，超了删最早的 */
+    if(lib.words.length > 120) lib.words = lib.words.slice(-120);
+    if(lib.replies.length > 60) lib.replies = lib.replies.slice(-60);
+    doc.updated = new Date().toISOString().slice(0, 10);
+
+    const r = await fetch(KB_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Mantle-Key": cfg.kbKey },
+      body: JSON.stringify(doc)
+    });
+    if(!r.ok) throw new Error("写云端失败 HTTP " + r.status);
+
+    KB = doc;
+    try{ localStorage.setItem(CACHE_KEY, JSON.stringify(doc)); } catch(e){}
+    pushMsg("☁ 已推到云端「" + lib.name + "」，所有人下次都能命中", "sys");
+  }catch(e){
+    if(!kbPushWarned){
+      kbPushWarned = true;
+      pushMsg("☁ 云端推送没成功（" + e.message + "），这条先存在本机", "sys");
+    }
+  }finally{
+    kbPushBusy = false;
+  }
+}
+
+function pushMsg(text, type){
+  bubble(text, type);
+  history.push({ t: Date.now(), type, text });
+  saveLog();
+}
+
+/* =========================================================
+   6.7 会话列表：渲染 / 新建 / 切换 / 删除
+   ========================================================= */
+const GREETING = "你好呀，我是 Vesper ✨\n有什么想聊的？";
+
+function renderSessions(){
+  const boxes = ["sessList", "sessList2"].map(id => document.getElementById(id)).filter(Boolean);
+  boxes.forEach(box => {
+    box.innerHTML = "";
+    if(!sessions.length){
+      const empty = document.createElement("div");
+      empty.className = "sess-empty";
+      empty.textContent = "还没有对话";
+      box.appendChild(empty);
+      return;
+    }
+    sessions.slice(0, 20).forEach(s => {
+      const row = document.createElement("button");
+      row.className = "sess-item" + (s.id === activeSid ? " on" : "");
+      const t = document.createElement("span");
+      t.className = "sess-t";
+      t.textContent = s.title || "新对话";
+      row.appendChild(t);
+      row.addEventListener("click", () => switchSession(s.id));
+      const x = document.createElement("button");
+      x.className = "sess-x";
+      x.type = "button";
+      x.textContent = "×";
+      x.title = "删除这个对话";
+      x.addEventListener("click", (e) => { e.stopPropagation(); askDelete(s.id); });
+      row.appendChild(x);
+      box.appendChild(row);
+    });
+  });
+}
+
+function renderChatFromHistory(){
+  chatBox.innerHTML = "";
+  if(!history.length){ pushMsg(GREETING, "bot"); return; }
+  history.forEach(m => {
+    const div = document.createElement("div");
+    div.className = "msg " + m.type;
+    div.textContent = m.text;
+    chatBox.appendChild(div);
+  });
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function setActiveSid(id){
+  activeSid = id;
+  try { localStorage.setItem(SESS_ACT, id); } catch(e){}
+  const cur = activeSession();
+  history = (cur && Array.isArray(cur.msgs)) ? cur.msgs : [];
+  histIdx = -1;
+  renderChatFromHistory();
+  renderSessions();
+}
+
+function newSession(){
+  genToken++;                       // 丢掉正在流式输出的旧结果
+  saveLog();
+  const s = { id: newSid(), ts: Date.now(), title: "新对话", msgs: [] };
+  sessions.unshift(s);
+  sessions = sessions.slice(0, 20);
+  setActiveSid(s.id);
+  closePanels();
+}
+
+function switchSession(id){
+  if(id === activeSid) return;
+  genToken++;
+  saveLog();
+  setActiveSid(id);
+  closePanels();
+}
+
+function closePanels(){
+  const mb = document.getElementById("menuBox");
+  if(mb) mb.classList.remove("show");
+}
+
+/* 删除会话：复用页内确认面板（原生 confirm 在手机内置浏览器会被吞） */
+let pendingDelSid = "";
+function askDelete(id){
+  const s = sessions.find(x => x.id === id);
+  if(!s) return;
+  pendingDelSid = id;
+  const title = document.getElementById("resetTitle");
+  const tip = document.getElementById("resetTip");
+  if(title) title.textContent = "删除「" + (s.title || "新对话") + "」？";
+  if(tip) tip.textContent = "只删这条对话的记录；教过的内容、知识库、额度都不动。";
+  resetBox.classList.add("show");
+}
+let toastTimer = 0;
+function toast(msg){
+  const el = document.getElementById("toast");
+  if(!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function deleteSession(id){
+  sessions = sessions.filter(s => s.id !== id);
+  if(!sessions.length){
+    const s = { id: newSid(), ts: Date.now(), title: "新对话", msgs: [] };
+    sessions = [s];
+    saveSessions();
+    setActiveSid(s.id);
+    return;
+  }
+  saveSessions();
+  if(activeSid === id){ genToken++; setActiveSid(sessions[0].id); }
+  else renderSessions();
+}
+
+function botSay(text, delay){
+  const t = typingBubble();
+  const wait = delay == null ? (360 + Math.random() * 380) : delay;
+  setTimeout(() => {
+    t.remove();
+    pushMsg(text, "bot");
+  }, wait);
+}
+
+/* =========================================================
+   7. 教学模式
+   ========================================================= */
+function enterTeach(){
+  teachMode = true;
+  pendingQ = "";
+  teachBtn.classList.add("active");
+  teachBar.classList.add("show");
+  teachStep.textContent = "";
+  pushMsg("📖 教学模式开启：先发「问句」，再发「回答」，最后你选放进哪个库", "sys");
+}
+
+function exitTeach(){
+  teachMode = false;
+  pendingQ = "";
+  teachBtn.classList.remove("active");
+  teachBar.classList.remove("show");
+}
+
+/* =========================================================
+   8. 主入口
+   ========================================================= */
+async function handle(text){
+  /* --- 教学模式 --- */
+  if(teachMode){
+    pushMsg(text, "user");
+    if(!pendingQ){
+      pendingQ = text;
+      teachStep.textContent = "（已收到问句，等回答）";
+      botSay("收到问句：「" + text + "」\n现在发对应的回答给我");
+    }else{
+      const q = pendingQ;
+      exitTeach();
+      openPicker(q, text);          // 让用户自己选放进哪个库
+    }
+    return;
+  }
+
+  /* --- 指令 --- */
+  if(text === "教学" || text === "教学模式"){
+    pushMsg(text, "user");
+    enterTeach();
+    return;
+  }
+  if(text === "清空教学" || text === "忘记"){
+    pushMsg(text, "user");
+    saveTaught([]);
+    botSay("好的，教过的内容都忘掉了");
+    return;
+  }
+  if(text === "重置对话" || text === "清空"){
+    chatBox.innerHTML = "";
+    history = [];
+    saveLog();
+    pushMsg("对话已清空", "sys");
+    botSay("重新开始吧，你想聊什么？", 200);
+    return;
+  }
+
+  /* --- 普通聊天 --- */
+  pushMsg(text, "user");
+
+  const hit = classify(text, buildLibs());
+  if(!hit && aiOn){
+    const t = typingBubble();
+    const myToken = genToken;          // 记住这次属于哪条会话
+    let live = null, tw = null;
+    const onDelta = (piece, acc) => {
+      if(myToken !== genToken) return;
+      if(!live){ t.remove(); live = bubble("", "bot"); live.classList.add("streaming"); tw = typewriter(live); }
+      tw.add(piece);
+    };
+    try{
+      const out = await aiReply(text, onDelta);
+      if(myToken !== genToken) return;   // 期间换了会话：结果丢掉
+      if(tw) tw.flush(); else if(live) live.textContent = out;
+      if(live){
+        live.classList.remove("streaming");
+        history.push({ t: Date.now(), type: "bot", text: out });
+        saveLog();
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }else{
+        t.remove();
+        pushMsg(out, "bot");
+      }
+      learnFromAI(text, out);   // 沉淀进知识库（本机 + 可选云端）
+    }catch(e){
+      t.remove();
+      if(live) live.remove();
+      let why = e.message || "未知";
+      if(e.quota){
+        pushMsg("今天的免费模型额度用完了，我先用词库回答；北京时间早 8 点恢复", "sys");
+        botSay(fallbackReply());
+        return;
+      }
+      if(e.name === "AbortError") why = "30 秒没响应，模型可能排队或断网";
+      else if(e instanceof TypeError) why = "请求根本发不出去：中转没启动，或这个页面不是在电脑上以文件方式打开的";
+      pushMsg("AI 没连上（" + why + "），先用本地兜底", "sys");
+      botSay(fallbackReply());
+    }
+    return;
+  }
+  botSay(reply(text));
+}
+
+function send(){
+  const text = inp.value.trim();
+  if(!text) return;
+  inp.value = "";
+  inp.style.height = "auto";
+  histIdx = -1;
+  handle(text);
+}
+
+sendBtn.addEventListener("click", send);
+
+/* 已发送内容，供 ↑ / ↓ 翻 */
+let histIdx = -1;
+function myHistory(){
+  return history.filter(m => m.type === "user").map(m => m.text);
+}
+function caretEnd(){
+  const n = inp.value.length;
+  try{ inp.setSelectionRange(n, n); }catch(e){}
+}
+
+inp.addEventListener("keydown", e => {
+  /* 手机软键盘的回车也走发送；Shift+Enter 换行 */
+  if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); return; }
+
+  /* ↑ 翻出上一条自己说过的话，↓ 往回走 */
+  if(e.key === "ArrowUp" && !e.shiftKey && !e.altKey){
+    const list = myHistory();
+    if(!list.length) return;
+    if(histIdx === -1) histIdx = list.length - 1;
+    else if(histIdx > 0) histIdx--;
+    inp.value = list[histIdx];
+    e.preventDefault();
+    caretEnd();
+    inp.style.height = "auto";
+    inp.style.height = Math.min(inp.scrollHeight, 120) + "px";
+    return;
+  }
+  if(e.key === "ArrowDown" && !e.shiftKey && !e.altKey && histIdx !== -1){
+    const list = myHistory();
+    if(histIdx < list.length - 1){
+      histIdx++;
+      inp.value = list[histIdx];
+    }else{
+      histIdx = -1;
+      inp.value = "";
+    }
+    e.preventDefault();
+    caretEnd();
+    return;
+  }
+});
+
+/* =========================================================
+   8.8 重置对话（用页面内的确认面板，不用系统 confirm：
+       手机内置浏览器经常把 confirm 吞掉，点了没反应）
+   ========================================================= */
+const resetBox = document.getElementById("resetBox");
+function openReset(){ resetBox.classList.add("show"); }
+function closeReset(){ resetBox.classList.remove("show"); }
+
+document.getElementById("resetBtn").addEventListener("click", newSession);
+document.getElementById("resetCancel").addEventListener("click", closeReset);
+
+document.getElementById("resetOk").addEventListener("click", () => {
+  const id = pendingDelSid;
+  pendingDelSid = "";
+  closeReset();
+  if(!id) return;
+  deleteSession(id);
+  toast("已删除这条对话，教过的内容还在");
+});
+
+/* =========================================================
+   8.9 快捷键
+   ========================================================= */
+const helpBox = document.getElementById("helpBox");
+function openHelp(){ helpBox.classList.add("show"); }
+function closeHelp(){ helpBox.classList.remove("show"); }
+document.getElementById("helpClose").addEventListener("click", closeHelp);
+document.getElementById("helpLink").addEventListener("click", openHelp);
+
+function anyPanelOpen(){
+  return cfgBox.classList.contains("show") || helpBox.classList.contains("show")
+      || resetBox.classList.contains("show")
+      || overlay.classList.contains("show") || pickBox.classList.contains("show");
+}
+function closeAllPanels(){
+  if(cfgBox.classList.contains("show")) closeCfg();
+  if(helpBox.classList.contains("show")) closeHelp();
+  if(resetBox.classList.contains("show")) closeReset();
+  if(overlay.classList.contains("show")) overlay.classList.remove("show");
+  if(pickBox.classList.contains("show")) pickBox.classList.remove("show");
+}
+
+document.addEventListener("keydown", e => {
+  const mod = e.ctrlKey || e.metaKey;
+
+  if(e.key === "Escape"){
+    if(anyPanelOpen()){ closeAllPanels(); e.preventDefault(); }
+    return;
+  }
+
+  /* 字母键统一看 e.code，避免中文输入法/Alt 组合下 key 变化 */
+  if(!(e.altKey || mod)) return;
+  if(e.shiftKey) return;
+
+  switch(e.code){
+    case "KeyS":
+      e.preventDefault(); openCfg(); break;
+    case "KeyK":
+      if(mod){ e.preventDefault(); openCfg(); }
+      break;
+    case "KeyA":
+      if(e.altKey){ e.preventDefault(); aiBtn.click(); }
+      break;
+    case "KeyT":
+      if(e.altKey){ e.preventDefault(); teachBtn.click(); }
+      break;
+    case "KeyE":
+      if(e.altKey){ e.preventDefault(); exportBtn.click(); }
+      break;
+    case "KeyH":
+      e.preventDefault(); openHelp(); break;
+  }
+});
+
+inp.addEventListener("input", () => {
+  inp.style.height = "auto";
+  inp.style.height = Math.min(inp.scrollHeight, 120) + "px";
+});
+
+teachBtn.addEventListener("click", () => {
+  if(teachMode) { exitTeach(); pushMsg("已退出教学模式", "sys"); }
+  else enterTeach();
+});
+
+/* =========================================================
+   9. 启动
+   ========================================================= */
+(function boot(){
+  /* 恢复上次的对话 */
+  if(history.length){
+    history.forEach(m => {
+      const div = document.createElement("div");
+      div.className = "msg " + m.type;
+      div.textContent = m.text;
+      chatBox.appendChild(div);
+    });
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }else{
+    pushMsg("你好呀，我是 Vesper ✨\n有什么想聊的？", "bot");
+  }
+  renderSessions();
+  refreshExportNum();
+  loadKB();
+  if(cfgReady()) startWarm();   // 中转模式下开机先叫醒，减少第一次的等待
+  refreshUsage();
+  setInterval(() => { if(!document.hidden) refreshUsage(); }, 3 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if(!document.hidden) refreshUsage(); });
+  /* ===== 侧边栏联动（横屏/宽屏） ===== */
+  const sideBox = document.getElementById("side");
+  if(sideBox){
+    sideBox.addEventListener("click", e => {
+      const btn = e.target.closest("[data-act]");
+      if(!btn) return;
+      const act = btn.dataset.act;
+      if(act === "new") newSession();
+      else if(act === "ai") document.getElementById("aiBtn").click();
+      else if(act === "teach") document.getElementById("teachBtn").click();
+      else if(act === "export") document.getElementById("exportBtn").click();
+      else if(act === "cfg") openCfg();
+      else if(act === "help") openHelp();
+    });
+
+    /* 侧边栏里的状态与菜单保持同步 */
+    const sideAi = document.getElementById("sideAiTag");
+    const sideNum = document.getElementById("sideExportNum");
+    const sideDot = document.getElementById("sideDot");
+    const sideTxt = document.getElementById("sideStatus");
+    const mainDot = document.getElementById("dot");
+    const mainTxt = document.getElementById("statusText");
+    const syncSide = () => {
+      sideAi.textContent = document.getElementById("aiBtn").classList.contains("active") ? "已开启" : "未开启";
+      const n = document.getElementById("exportNum").textContent;
+      sideNum.textContent = n;
+      if(mainDot && sideDot) sideDot.className = "dot " + [...mainDot.classList].filter(c => c !== "dot").join(" ");
+      if(mainTxt) sideTxt.textContent = mainTxt.textContent;
+      renderUsage();
+    };
+    syncSide();
+    setInterval(syncSide, 800);
+  }
+})();
+</script>
+
+<script>
+/* ===== UI 层（ChatGPT 风格）：抽屉菜单、快捷问句、消息计数 ===== */
+(function(){
+  const menuBox = document.getElementById("menuBox");
+  document.getElementById("menuBtn").onclick = () => menuBox.classList.add("show");
+  document.getElementById("menuClose").onclick = () => menuBox.classList.remove("show");
+  document.getElementById("helpLink2").onclick = () => { menuBox.classList.remove("show"); openHelp(); };
+  document.getElementById("resetBtn2").onclick = () => { menuBox.classList.remove("show"); newSession(); };
+  menuBox.addEventListener("click", e => {
+    if(e.target === menuBox || e.target.closest(".menu-row")) menuBox.classList.remove("show");
+  });
+
+  /* 菜单里的 AI 模式开关：复用原有逻辑，同步右侧文字 */
+  const aiBtn = document.getElementById("aiBtn"), aiTag = document.getElementById("aiTag");
+  const syncTag = () => {
+    const on = document.body.classList.contains("ai-on");
+    aiTag.textContent = aiBtn.classList.contains("active") ? "已开启" : "未开启";
+  };
+  aiBtn.addEventListener("click", () => setTimeout(syncTag, 30));
+  syncTag();   /* 抽屉里的标签也要按当前状态初始化，别一打开就显示未开启 */
+
+  /* 快捷问句 */
+  document.querySelectorAll("#chips button").forEach(b => {
+    b.onclick = () => {
+      const inp = document.getElementById("inp");
+      inp.value = b.dataset.q;
+      inp.dispatchEvent(new Event("input"));
+      document.getElementById("send").click();
+    };
+  });
+
+  /* 有对话后收起快捷问句 */
+  const chatEl = document.getElementById("chat");
+  const applyHero = () => {
+    const hasUser = chatEl.querySelectorAll(".msg.user").length > 0;
+    const bots = chatEl.querySelectorAll(".msg.bot");
+    bots.forEach(b => b.classList.remove("hero"));
+    if(!hasUser && bots.length === 1) bots[0].classList.add("hero");
+  };
+  applyHero();   // 首屏就生效
+
+  new MutationObserver(() => {
+    const hasUser = chatEl.querySelectorAll(".msg.user").length > 0;
+    document.body.classList.toggle("chatting", hasUser);
+    applyHero();   /* 只有一句开场白时，把它做成大标题 */
+  }).observe(chatEl, { childList:true, subtree:false });
+})();
+</script>
+</body>
+</html>
